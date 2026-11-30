@@ -12,6 +12,7 @@ EmptyHarvesterTask.REVERSE_TIME = 30000
 EmptyHarvesterTask.MAX_STUCK_TIME = 60000
 EmptyHarvesterTask.WAITING_TIME = 7000
 EmptyHarvesterTask.WAITING_FOR_PIPE = 1000
+EmptyHarvesterTask.WAITING_FOR_PIPE_TIMEOUT = 3000
 -- PropaineX edit: start following a combine that drives off after this long (ms; was 4000), in every stage of the
 -- task; also how long it must have stood before that counts
 EmptyHarvesterTask.FOLLOW_AFTER = 500
@@ -175,9 +176,16 @@ function EmptyHarvesterTask:update(dt)
             if AutoDrive:getIsCPActive(self.combine) then
                 self.vehicle.ad.specialDrivingModule:stopVehicle()
                 self.vehicle.ad.specialDrivingModule:update(dt)
-                self.waitTimer:timer(self.combine:getDischargeState() ~= Dischargeable.DISCHARGE_STATE_OFF, EmptyHarvesterTask.WAITING_FOR_PIPE, dt)
-                if self.waitTimer:done() then
+                local discharging = self.combine.getDischargeState ~= nil and self.combine:getDischargeState() ~= Dischargeable.DISCHARGE_STATE_OFF
+                self.waitTimer:timer(discharging, EmptyHarvesterTask.WAITING_FOR_PIPE, dt)
+                if discharging then
+                    self.cpPipeWaitTime = 0
+                elseif not AutoDrive.isPipeMoving(self.combine) then
+                    self.cpPipeWaitTime = (self.cpPipeWaitTime or 0) + dt
+                end
+                if self.waitTimer:done() or (self.cpPipeWaitTime or 0) >= EmptyHarvesterTask.WAITING_FOR_PIPE_TIMEOUT then
                     self.waitTimer:timer(false)
+                    self.cpPipeWaitTime = 0
                     self:startUnloading()
                 end
             else
@@ -185,6 +193,7 @@ function EmptyHarvesterTask:update(dt)
             end
             return
         else
+            self.cpPipeWaitTime = 0
             self.vehicle.ad.drivePathModule:update(dt)
         end
     elseif self.state == EmptyHarvesterTask.STATE_UNLOADING then
@@ -335,6 +344,7 @@ function EmptyHarvesterTask:resetAllTimers()
     self.reverseTimer:timer(false)
     self.waitTimer:timer(false)
     self.holdCPCombineTimer:timer(false)
+    self.cpPipeWaitTime = 0
 end
 
 function EmptyHarvesterTask:getI18nInfo()

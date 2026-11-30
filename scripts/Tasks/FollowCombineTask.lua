@@ -40,7 +40,9 @@ FollowCombineTask.WRONG_SIDE_LANE_BEHIND = 12 -- m
 
 -- od.77: wrong-side details belong to AutoDrive's optional combine debug channel.
 function FollowCombineTask:diag(fmt, ...)
-    AutoDrive.debugPrint(self.vehicle, AutoDrive.DC_COMBINEINFO, fmt, ...)
+    if AutoDrive.debugPrint ~= nil then
+        AutoDrive.debugPrint(self.vehicle, AutoDrive.DC_COMBINEINFO, fmt, ...)
+    end
 end
 
 -- PropaineX edit (od.76): which side of the harvester the truck is on (1 / -1) and the pipe side (1 / -1 / 0)
@@ -50,7 +52,8 @@ function FollowCombineTask:getSides()
     local tx, _, tz = AutoDrive.worldToLocal(c, vx, vy, vz, c.ad.ADRootNode)
     -- od.89: left / right / centre by the three strips (AutoDrive.getHarvesterStrip); centre strip = centre/crossing.
     -- Heading of the truck is irrelevant.
-    local side = AutoDrive.getHarvesterStrip(c, tx)
+    local side = AutoDrive.getHarvesterStrip ~= nil and AutoDrive.getHarvesterStrip(c, tx)
+        or (math.abs(tx) > AutoDrive.getHarvesterHalfSize(c) + 0.25 and AutoDrive.sign(tx) or 0)
     return side, AutoDrive.getPipeSide(c), tx, tz
 end
 
@@ -1199,6 +1202,7 @@ function FollowCombineTask:updatePipeLock(dt)
         local goAroundLimit = stuckBeside and FollowCombineTask.NO_GRAIN_TIME or FollowCombineTask.GO_AROUND_TIME
         if self.goAroundTime > goAroundLimit then
             self.goAroundTime = 0
+            self:rememberWrongSide()
             local mode = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]
             local vx, vy, vz = getWorldTranslation(self.vehicle.components[1].node)
             local tx, _, tz = AutoDrive.worldToLocal(self.combine, vx, vy, vz, self.combine.ad.ADRootNode)
@@ -1303,10 +1307,26 @@ function FollowCombineTask:updatePipeLock(dt)
     local frontZ, rearZ = self:getCabSpanZ()
     if self.wrongSideTime > 1000 or (self.comingRound and wrongSide and frontZ > -halfL - FollowCombineTask.LANE_BEHIND) then
         self.comingRound = true
+        self:rememberWrongSide()
         if ADUnloaderClear.clearApproach(self, dt, false) then return end
+        if combineSpeed <= 0.5 then
+            self.wrongSideStallTime = (self.wrongSideStallTime or 0) + dt
+            if self.wrongSideStallTime > 3000 then
+                self.wrongSideStallTime = 0
+                local mode = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]
+                if mode ~= nil and ADUnloaderClear ~= nil and ADUnloaderClear.goRoundHarvester ~= nil then
+                    ADUnloaderClear.goRoundHarvester(mode, c, tx >= 0 and 1 or -1)
+                    return
+                end
+            end
+        else
+            self.wrongSideStallTime = 0
+        end
         sdm:stopVehicle()
         sdm:update(dt)
         return
+    else
+        self.wrongSideStallTime = 0
     end
     -- PropaineX edit (od.63): the wrong-side stop is only forgotten once we are on the pipe side (it used to be dropped
     -- 4 m behind the tail, before the truck had crossed, so it drove straight back up the wrong side and looped)

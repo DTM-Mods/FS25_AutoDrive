@@ -123,4 +123,78 @@ for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
 # joint in the centre strip, unfold side not readable (no states): falls back to the deployed outlet
 lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
 assert lua.eval("AutoDrive.getPipeSide(C)") == -1
-print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centreline and unknown-side holds; od.89 strips and {joints} joint layouts")
+
+# od.90: joint approach must apply the trailer Z offset so the trailer (not the cab) lines up under the pipe joint
+lua.execute("""
+fixture(0, 1); C.out = false; C.spec_pipe.currentState = 1
+C.ad.noMovementTimer = {elapsedTime = 5000}
+C.spec_pipe.nodes = {{node = world(C, 1.33, -2.45)}}
+V.x, V.z, V.h = C.x + 8, C.z - 25, 0
+V.pipeRoot = {}
+V.components = {{node = {x = V.x, z = V.z}}}
+C.components = {{node = {x = C.x, z = C.z}}}
+local fillNode = {x = V.x, z = V.z - 9} -- trailer fill node 9 m behind cab
+AutoDrive.getNextFreeDischargeableUnit = function() return 1, fillNode end
+AutoDrive.getSetting = function() return 0 end
+MODE.getSideChaseOffsetX = function() return 8 end
+MODE.getSideChaseOffsetZ = function() return 6 end
+MODE.getRearChaseOffsetZ = function() return -45 end
+MODE.getPipeSlopeCorrection = function() return 0 end
+MODE.getAngleToChasePos = function() return 0 end
+MODE.isUnloaderOnCorrectSide = function() return true end
+MODE.getDistanceToCombine = function() return 25 end
+local target, side = MODE:getPipeChasePosition(true)
+-- Expected Z: jointZ (-2.45) + (-vehicleZOffsetToTarget = +9) + vehicle.size.length/2 (+4) = +10.55
+assert(side == AutoDrive.CHASEPOS_LEFT, "expected left side, got " .. tostring(side))
+assert(math.abs((target.z - C.z) - 10.55) < 1e-6, "expected trailer-offset Z +10.55, got " .. tostring(target.z - C.z))
+""")
+
+# od.90: EmptyHarvesterTask must not deadlock on a Courseplay combine waiting for discharge when pipe is settled
+lua.execute((ROOT / "scripts" / "Tasks" / "EmptyHarvesterTask.lua").read_text(encoding="utf-8"))
+lua.execute("""
+Dischargeable = {DISCHARGE_STATE_OFF = 0, DISCHARGE_STATE_OBJECT = 1}
+g_currentMission = {nodeToObject = {}}
+AutoDriveTON = {}
+function AutoDriveTON:new()
+    local o = {elapsedTime = 0}
+    function o:timer(cond, limit, dt)
+        if cond then self.elapsedTime = self.elapsedTime + (dt or 0) else self.elapsedTime = 0 end
+        self.isDone = cond and self.elapsedTime >= (limit or 0)
+    end
+    function o:done() return self.isDone == true end
+    return o
+end
+local cNode = {x = 0, z = 0}
+g_currentMission.nodeToObject[cNode] = true
+local comb = {
+    components = {{node = cNode}},
+    spec_pipe = {currentState = 0}, -- pipe moving first
+    ad = {isHarvester = true, noMovementTimer = {elapsedTime = 0}, driveForwardTimer = {elapsedTime = 0}},
+    getDischargeState = function() return Dischargeable.DISCHARGE_STATE_OFF end,
+}
+local veh = {
+    lastSpeedReal = 0,
+    components = {{node = {x = 5, z = -5}}},
+    ad = {
+        drivePathModule = {isTargetReached = function() return true end, update = function() end},
+        specialDrivingModule = {stopVehicle = function() end, update = function() end},
+        pathFinderModule = {abort = function() end},
+    }
+}
+AutoDrive.getIsCPActive = function() return true end
+AutoDrive.debugPrint = function() end
+EmptyHarvesterTask.create = function(self) return setmetatable({}, {__index = self}) end
+local task = EmptyHarvesterTask:new(veh, comb)
+task.state = EmptyHarvesterTask.STATE_DRIVING
+local started = 0
+task.startUnloading = function() started = started + 1 end
+-- While pipe is moving (currentState == 0), hold and do not time out
+for i = 1, 5 do task:update(1000) end
+assert(started == 0, "must keep waiting while pipe is moving")
+-- Once pipe settles (currentState == 2) and still not discharging, hand off after WAITING_FOR_PIPE_TIMEOUT
+comb.spec_pipe.currentState = 2
+for i = 1, 3 do task:update(1000) end
+assert(started == 1, "must hand off to startUnloading after CP pipe timeout, got " .. tostring(started))
+""")
+
+print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centreline and unknown-side holds; od.89 strips, {joints} joint layouts, od.90 jointZ trailer offset & CP pipe timeout")

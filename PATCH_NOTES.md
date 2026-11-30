@@ -3,6 +3,22 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.90 (2026-11-30, PropaineX): trailer Z offset on joint approach, CP pipe-wait timeout, wrong-side memory
+*Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 d5db3fed...3874; od.89 archived 20261130-100310).*
+
+- Fixed: when aiming beside a harvester's pipe joint (before the 10 m tip lock or while the pipe is folded),
+  the approach target used the raw joint Z coordinate without the trailer's cab-to-fill-point offset, parking
+  the cab at the harvester's rear axle with the trailer 8-12 m behind the pipe. Joint approaches now apply
+  the same trailer Z offset (`getDynamicSideChaseOffsetZ_fromDischargeNode`) as the pipe-tip approach.
+- Fixed: on a Courseplay combine, `EmptyHarvesterTask` ("Drive to combine pipe") sat indefinitely with the
+  parking brake on after reaching its waypoint if grain was not already flowing. It now still waits while the
+  pipe is actively swinging out, but hands off to unloading / chase mode after 3 seconds once the pipe is
+  settled so the truck pulls cleanly under the pipe.
+- Fixed: when an unloader holds on the wrong side or triggers a standing go-around, it now always remembers
+  that wrong side (`odWrongSide`) so the re-approach crosses behind the tail onto the pipe side. If stuck
+  holding on the wrong side beside a stationary or reversing harvester for over 3 seconds, it actively drives
+  round the harvester instead of waiting indefinitely.
+
 ## 3.0.1.4-od.89 (2026-11-30, PropaineX): three side strips, pipe side from the joint, tip at 10 m, choppers favour left
 *Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 ead844db...6d66; od.88 archived 20261130-082547).*
 

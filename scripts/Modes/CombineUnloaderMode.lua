@@ -1080,8 +1080,9 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
         elseif joint ~= nil and self.pipeSide ~= 0 then
             local jx, jy, jz = getWorldTranslation(joint)
             local _, _, jointZ = AutoDrive.worldToLocal(self.combine, jx, jy, jz, self.combine.ad.ADRootNode)
+            local sideOffsetZ = self.targetFillNode ~= nil and self:getDynamicSideChaseOffsetZ_fromDischargeNode(planningPhase) or 0
             sideChasePos = AutoDrive.createWayPointRelativeToVehicle(self.combine,
-                self.pipeSide * (sideChaseTermX + self:getPipeSlopeCorrection()), jointZ)
+                self.pipeSide * (sideChaseTermX + self:getPipeSlopeCorrection()), jointZ + sideOffsetZ)
             angleToSideChaseSide = self:getAngleToChasePos(sideChasePos)
         end
 
