@@ -94,6 +94,9 @@ function AutoDrive.isCombineFieldWork(vehicle)
     if s == m.STATE_WAIT_TO_BE_CALLED or s == m.STATE_DRIVE_TO_COMBINE or s == m.STATE_DRIVE_TO_PIPE
         or s == m.STATE_FOLLOW_COMBINE or s == m.STATE_ACTIVE_UNLOAD_COMBINE or s == m.STATE_REVERSE_FROM_BAD_LOCATION
         or s == m.STATE_ESCAPE or s == m.STATE_MOVE_CLEAR or s == m.STATE_LEAVE_CROP then
+        if m.combine == nil and s == m.STATE_MOVE_CLEAR then
+            return true, m.moveClearCombine -- od.87
+        end
         return true, m.combine
     end
     return false
@@ -113,10 +116,23 @@ function CombineUnloaderMode:keepCoverOpen(dt)
         local trailers, _ = AutoDrive.getAllUnits(self.vehicle)
         -- 3.9.1.4: setTrailerCoverOpen keeps it shut until within 50 m of the combine
         AutoDrive.setTrailerCoverOpen(self.vehicle, trailers, true)
+    elseif s == self.STATE_MOVE_CLEAR and self.moveClearCombine ~= nil and not self:isTrailerFull() then
+        -- od.87: moved clear of a harvester it was loading from: keep the cover open (still only
+        -- within COVER_COMBINE_RANGE of it, see AutoDrive.setTrailerCoverOpen)
+        local trailers, _ = AutoDrive.getAllUnits(self.vehicle)
+        AutoDrive.setTrailerCoverOpen(self.vehicle, trailers, true)
     elseif s == self.STATE_WAIT_TO_BE_CALLED or s == self.STATE_MOVE_CLEAR or s == self.STATE_LEAVE_CROP then
         local trailers, _ = AutoDrive.getAllUnits(self.vehicle)
         AutoDrive.setTrailerCoverOpen(self.vehicle, trailers, false)
     end
+end
+
+-- od.87: no free room left in the trailers
+function CombineUnloaderMode:isTrailerFull()
+    local trailers, _ = AutoDrive.getAllUnits(self.vehicle)
+    if trailers == nil or #trailers == 0 then return true end
+    local _, capacity, _, free = AutoDrive.getAllFillLevels(trailers)
+    return capacity <= 0 or free <= 0.01 * capacity
 end
 
 function CombineUnloaderMode:monitorTasks(dt)
@@ -633,10 +649,10 @@ function CombineUnloaderMode:getUnloaderOnSide()
     local diffX, _, diffZ = AutoDrive.worldToLocal(self.combine, vehicleX, vehicleY, vehicleZ, self.combine.ad.ADRootNode)
     local leftright = AutoDrive.CHASEPOS_UNKNOWN
     local frontback = AutoDrive.CHASEPOS_FRONT
-    -- If we're not clearly on one side or the other of the combine, we don't
-    -- give a clear answer
-    if math.abs(diffX) > self.combine.size.width / 2 then
-        leftright = AutoDrive.sign(diffX)
+    -- od.89: left / right / centre by the three strips (AutoDrive.getHarvesterStrip); centre strip = no clear answer
+    local strip = AutoDrive.getHarvesterStrip(self.combine, diffX)
+    if strip ~= 0 then
+        leftright = strip
     end
 
     local maxZ = self.tractorTrainLength
@@ -1023,15 +1039,21 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
             else
                 chaseNode = rearChasePos
             end
-        elseif (not leftBlocked) and ((self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_LEFT) and angleToLeftChaseSide < angleToRearChaseSide) or planningPhase) then
-            chaseNode = leftChasePos
-            sideIndex = AutoDrive.CHASEPOS_LEFT
-        elseif (not rightBlocked) and (self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_RIGHT) or planningPhase) then
-            chaseNode = rightChasePos
-            sideIndex = AutoDrive.CHASEPOS_RIGHT
-        elseif not self.combine.ad.isSugarcaneHarvester then
-            chaseNode = rearChasePos
-            sideIndex = AutoDrive.CHASEPOS_REAR
+        else
+            -- od.89: favour the left side (owner: middle-of-lands harvesting keeps the crop / windrows on the right);
+            -- right only when left is not OK. Replaces od.87's "side with the most open field" when planning.
+            local leftOk = (not leftBlocked) and ((self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_LEFT) and angleToLeftChaseSide < angleToRearChaseSide) or planningPhase)
+            local rightOk = (not rightBlocked) and (self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_RIGHT) or planningPhase)
+            if leftOk then
+                chaseNode = leftChasePos
+                sideIndex = AutoDrive.CHASEPOS_LEFT
+            elseif rightOk then
+                chaseNode = rightChasePos
+                sideIndex = AutoDrive.CHASEPOS_RIGHT
+            elseif not self.combine.ad.isSugarcaneHarvester then
+                chaseNode = rearChasePos
+                sideIndex = AutoDrive.CHASEPOS_REAR
+            end
         end
     else
         -- harveser with bunker
@@ -1045,11 +1067,21 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
 
         AutoDrive.useNewPipeOffsets = true
 
-        if AutoDrive.useNewPipeOffsets and AutoDrive.isPipeOut(self.combine) then
+        -- od.87: lock on to the pipe tip only once close (PIPE_TIP_DISTANCE) and the pipe is fully
+        -- out. Before that, aim beside the pipe joint, which is on the pipe side whatever the pipe does.
+        local closeToCombine = self:getDistanceToCombine() <= CombineUnloaderMode.PIPE_TIP_DISTANCE
+        local joint = AutoDrive.getPipeJoint(self.combine)
+        if AutoDrive.useNewPipeOffsets and AutoDrive.isPipeFullyOut(self.combine) and (closeToCombine or joint == nil) then
             local sideOffsetZ = self:getDynamicSideChaseOffsetZ_fromDischargeNode(planningPhase)
             -- local sideOffsetX = self.pipeSide * self:getSideChaseOffsetX_new()
             -- sideChasePos = AutoDrive.createWayPointRelativeToDischargeNode(self.combine, sideOffsetX, sideOffsetZ)
             sideChasePos = self:getPipeChaseWayPoint(0, sideOffsetZ)
+            angleToSideChaseSide = self:getAngleToChasePos(sideChasePos)
+        elseif joint ~= nil and self.pipeSide ~= 0 then
+            local jx, jy, jz = getWorldTranslation(joint)
+            local _, _, jointZ = AutoDrive.worldToLocal(self.combine, jx, jy, jz, self.combine.ad.ADRootNode)
+            sideChasePos = AutoDrive.createWayPointRelativeToVehicle(self.combine,
+                self.pipeSide * (sideChaseTermX + self:getPipeSlopeCorrection()), jointZ)
             angleToSideChaseSide = self:getAngleToChasePos(sideChasePos)
         end
 
@@ -1085,6 +1117,17 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
 
     self.chasePosIndex = sideIndex
     return chaseNode, self.chasePosIndex
+end
+
+-- od.87: the truck locks on to the pipe tip within this distance of a bunker harvester (joint before)
+CombineUnloaderMode.PIPE_TIP_DISTANCE = 10 -- m (od.89: was 20)
+
+-- od.87: straight-line distance truck -> harvester (main components)
+function CombineUnloaderMode:getDistanceToCombine()
+    if self.vehicle.components == nil or self.combine.components == nil then return math.huge end
+    local vx, _, vz = getWorldTranslation(self.vehicle.components[1].node)
+    local cx, _, cz = getWorldTranslation(self.combine.components[1].node)
+    return math.sqrt((vx - cx) ^ 2 + (vz - cz) ^ 2)
 end
 
 function CombineUnloaderMode:getAngleToCombineHeading()

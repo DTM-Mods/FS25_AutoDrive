@@ -103,4 +103,24 @@ assert(STOPS==1 and CLEARS==1)
 UNSAFE=true; F:updatePipeLock(100)
 assert(STOPS==1 and CLEARS==2)
 """)
-print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centreline and unknown-side holds")
+# od.89: three strips (box 4 m + 1 m each side = 6 m -> 2 m each; centre strip |x| <= 1 m)
+lua.execute("fixture(0,1)")
+assert lua.eval("AutoDrive.getHarvesterStrip(C,0.9)") == 0
+assert lua.eval("AutoDrive.getHarvesterStrip(C,1.1)") == 1
+assert lua.eval("AutoDrive.getHarvesterStrip(C,-1.1)") == -1
+assert lua.eval("AutoDrive.getHarvesterStrip(C,-9)") == -1
+assert abs(lua.eval("select(2, AutoDrive.getHarvesterStripEdges(C))") - 3) < 1e-9
+lua.execute("V.components={{node=world(C,1.5,-20)}}")
+assert lua.eval("F:getSides()")[0] == 1  # inside the box's half width but in the left strip
+# od.89: the joint's strip decides, even with the pipe folded and the tip on the other side
+joints = 0
+for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
+    for side in (1, -1):
+        lua.execute(f"fixture({heading},{side}); C.out=false; C.tip=world(C,{-side}*3,0); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
+        lua.execute(f"C.spec_pipe.nodes={{{{node=world(C,{side}*1.6,2)}}}}")
+        assert lua.eval("AutoDrive.getPipeSide(C)") == side
+        joints += 1
+# joint in the centre strip, unfold side not readable (no states): falls back to the deployed outlet
+lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
+assert lua.eval("AutoDrive.getPipeSide(C)") == -1
+print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centreline and unknown-side holds; od.89 strips and {joints} joint layouts")

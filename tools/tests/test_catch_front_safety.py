@@ -27,6 +27,8 @@ AutoDrive.getVehicleDimensions=function(v) return v.size.width,v.size.length end
 AutoDrive.getAllImplements=function(v) return v.units or {v} end
 AutoDrive.getAllUnits=AutoDrive.getAllImplements
 AutoDrive.getHarvesterHalfSize=function(v) return v.size.width/2,v.size.length/2 end
+AutoDrive.getHarvesterStripEdges=function(v) local o=v.size.width/2+1 return o/3,o end -- od.89 (mirror of CombineUtil)
+AutoDrive.getHarvesterStrip=function(v,x) local c=AutoDrive.getHarvesterStripEdges(v) if math.abs(x)<=c then return 0 end return x>0 and 1 or -1 end
 AutoDrive.getHarvesterFrameVehicle=function(v) return v end
 AutoDrive.getSidewaysHarvester=function() return nil end
 AutoDrive.getSetting=function() return false end

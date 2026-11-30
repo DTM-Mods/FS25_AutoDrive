@@ -48,10 +48,9 @@ function FollowCombineTask:getSides()
     local c = self.combine
     local vx, vy, vz = getWorldTranslation(self.vehicle.components[1].node)
     local tx, _, tz = AutoDrive.worldToLocal(c, vx, vy, vz, c.ad.ADRootNode)
-    -- Inside the body's lateral span is a centre/crossing position, not a
-    -- confident left/right classification. Heading of the truck is irrelevant.
-    local halfW = AutoDrive.getHarvesterHalfSize(c)
-    local side = math.abs(tx) > halfW + 0.25 and AutoDrive.sign(tx) or 0
+    -- od.89: left / right / centre by the three strips (AutoDrive.getHarvesterStrip); centre strip = centre/crossing.
+    -- Heading of the truck is irrelevant.
+    local side = AutoDrive.getHarvesterStrip(c, tx)
     return side, AutoDrive.getPipeSide(c), tx, tz
 end
 
@@ -220,6 +219,22 @@ function FollowCombineTask:update(dt)
             self.state = FollowCombineTask.STATE_WAIT_BEFORE_FINISH -- unload after some time to let harvester drive away
             return
         end
+
+        -- od.87: close to a bunker harvester whose pipe is still swinging out: wait beside the joint until
+        -- it is fully out, then the chase point moves to the tip (CombineUnloaderMode:getPipeChasePosition)
+        if self.combine.ad.isHarvester and not self.combine.ad.isChopper and AutoDrive.isPipeMoving(self.combine)
+            and self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]:getDistanceToCombine() <= CombineUnloaderMode.PIPE_TIP_DISTANCE then
+            if not self.waitingForPipe then
+                Logging.info("[AD] %s: waiting for the pipe to finish moving out", ADDiag.name(self.vehicle))
+                self.waitingForPipe = true
+            end
+            self.stuckTimer:timer(false)
+            self.angleWrongTimer:timer(false)
+            self.vehicle.ad.specialDrivingModule:stopVehicle()
+            self.vehicle.ad.specialDrivingModule:update(dt)
+            return
+        end
+        self.waitingForPipe = nil
 
         -- PropaineX edit (3.2.0.4): called to a standing combine: while it stands, chase it at its speed (zero), i.e.
         -- hold still under the pipe; no stuck/angle timers meanwhile. The moment it rolls, the normal chase below runs.
@@ -1355,7 +1370,7 @@ function FollowCombineTask:updatePipeLock(dt)
         -- before (od.63 capped it there too: it hung back behind the tail and never pulled up alongside)
         -- od.72: across, but still within the harvester's width (not out beside its tail yet): capped too. Catching up
         -- there ran it into the tail when the harvester turned away (unloader simulator, sweep 14: gap -1.25 m)
-        if tz > -halfL - FollowCombineTask.LANE_CROSS_ZONE and (tx * cxl <= 0 or math.abs(tx) < halfW + FollowCombineTask.LANE_CROSS_CLEAR) then
+        if tz > -halfL - FollowCombineTask.LANE_CROSS_ZONE and (tx * cxl <= 0 or math.abs(tx) < select(2, AutoDrive.getHarvesterStripEdges(c))) then
             laneMax = math.max(combineSpeed, FollowCombineTask.LANE_CROSS_MIN)
         end
         -- PropaineX edit (od.76): crossing to the pipe side behind a standing harvester: never a follow speed of 0
@@ -1491,7 +1506,7 @@ FollowCombineTask.LANE_RELEASE = 3      -- m off the lane before a lined-up truc
 FollowCombineTask.LANE_CROSS_ZONE = 30  -- m behind the tail (truck centre): crossing to the pipe lane here = no catch-up (od.63)
 FollowCombineTask.CAB_AHEAD_MARGIN = 3  -- m past the pipe spot before "cab ahead of the harvester" stops it (od.63)
 FollowCombineTask.LANE_CROSS_MIN = 4   -- km/h: crossing speed floor, so it still crosses behind a slow / standing harvester (od.63)
-FollowCombineTask.LANE_CROSS_CLEAR = 1 -- m beyond the harvester's half width: until then it still counts as crossing (od.72)
+-- od.89: LANE_CROSS_CLEAR replaced by the strips' outer edge (AutoDrive.getHarvesterStripEdges: half width + STRIP_BORDER 1 m)
 -- PropaineX edit (od.61): the lane we aim at is always this far outside the steer-away line, so reaching it can't trip it
 FollowCombineTask.KEEP_OUT_AIM_MARGIN = 0.3 -- m
 FollowCombineTask.STEER_GAIN = 2            -- m steered out per m inside the strip (gentle for small, firm for deep)

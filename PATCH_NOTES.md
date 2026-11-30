@@ -3,6 +3,53 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.89 (2026-11-30, PropaineX): three side strips, pipe side from the joint, tip at 10 m, choppers favour left
+*Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 ead844db...6d66; od.88 archived 20261130-082547).*
+
+- New: AutoDrive splits each harvester into three strips: the harvester's width plus 1 m on each side, cut
+  into three equal parts (left, centre, right). A 4 m harvester gives three 2 m strips. Every left / right /
+  centre decision now uses them: the pipe side, which side the truck is on (two places), and when a truck
+  crossing behind the harvester counts as out in the pipe lane (the old 1 m border, now the strips' outer edge).
+- Changed: a combine, beet or potato harvester's pipe side comes from the pipe's JOINT, not its tip. Joint in
+  the left or right strip: that side. Joint in the centre strip: the side the pipe unfolds to (read from the
+  pipe's unloading position in the game's pipe data). The side is known even with the pipe still folded,
+  and a swinging pipe can't change it. If neither works, it learns from the unfolded outlet as before.
+- Changed: the truck aims beside the joint until it is within 10 m (was 20 m) and the pipe is fully out,
+  then locks on to the tip.
+- Changed: forage harvesters favour the left side (harvesting from the middle of lands keeps crop and
+  windrows on the right). Right only when left is blocked or not reachable. Replaces od.87's "side with the
+  most open field".
+
+## 3.0.1.4-od.88 (2026-11-25, PropaineX): truck no longer pulled away at the chopper; cover stays open
+*Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-25 (88 files, SHA-256 60eb94fa...304c; od.87 archived 20261125-202816).*
+
+- Fixed: next to a working forage harvester the truck replanned ("not lined up"), drove in, and a few
+  seconds later was sent away with "moving clear of harvester approach (route crosses front)". The
+  look-ahead on its route ran past its target into the 15 m strip in front of the chopper. Within 20 m
+  of a forage harvester the route is no longer checked against the strip. The truck itself standing
+  in the strip still counts ("in front").
+- Fixed: the trailer cover shut the moment the truck was sent to move clear, just before the chopper
+  would have started unloading. While moving clear of a harvester it was loading from, the cover now
+  stays open unless the trailer is full. It still shuts when the truck is more than 50 m from that
+  harvester, waits to be called, or leaves the field.
+
+## 3.0.1.4-od.87 (2026-11-25, PropaineX): forage harvester front strip, pipe joint approach, roomier chopper side
+*Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-25 (88 files, SHA-256 aa94dffc...da75; od.78 archived 20261125-185234).*
+*Built on od.78 (od.79-od.86 were rolled back on 2026-11-25).*
+
+- Fixed: on field 50 the truck looped "moving clear of harvester approach (route crosses front)" every
+  20-30 s beside a standing forage harvester. Every route touched the 50 m strip in front of it.
+- A harvester standing still (under 1 km/h for 2 s) has no front strip for the "in the way" checks.
+  Safe parking spots still keep clear of it.
+- Forage harvesters: the front strip is 15 m long (was 50 m). Combines keep 50 m.
+- Combines: while driving in, the truck aims beside the pipe joint (the first moving pipe node), on the
+  pipe side. Within 20 m it waits while the pipe is still moving out ("waiting for the pipe to finish
+  moving out" in the log), then aims at the pipe tip and pulls in under it.
+- Forage harvesters: when planning the route, the truck tries the left side first. It takes the right
+  only when the right has more open, harvested field: standing crop and off-field count as no room
+  (checked out to 40 m, level with the harvester and 10 m behind it). A side set in the chase side
+  setting still wins. Only combines wait for the pipe; the chopper's spout never counts as "moving out".
+
 ## 3.0.1.4-od.78 (2026-11-21, PropaineX): distinguish the physical pipe side from the approach target
 *Untested in the game. Offline checks passed.*
 

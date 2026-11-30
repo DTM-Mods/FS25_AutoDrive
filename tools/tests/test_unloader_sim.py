@@ -74,6 +74,8 @@ AutoDrive.getAllFillLevels = function(t) return 50, 100, false, 50 end
 AutoDrive.setTrailerCoverOpen = function() end
 AutoDrive.getDischargeNode = function(c) return nil end
 AutoDrive.getHarvesterHalfSize = function(c) return c.size.width / 2, c.size.length / 2 end
+AutoDrive.getHarvesterStripEdges = function(c) local o = c.size.width / 2 + 1 return o / 3, o end -- od.89 (mirror of CombineUtil)
+AutoDrive.getHarvesterStrip = function(c, x) local m = AutoDrive.getHarvesterStripEdges(c) if math.abs(x) <= m then return 0 end return x > 0 and 1 or -1 end
 AutoDrive.getPipeSide = function(c) return c.pipeSide end
 AutoDrive.getSidewaysHarvester = function() return nil end
 AutoDrive.getDriveDirection = function(v, x, y, z)

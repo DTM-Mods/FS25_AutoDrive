@@ -137,6 +137,7 @@ function AutoDrive.validateCachedPipeData(combine)
         combine.ad.storedPipeSide = nil
         combine.ad.storedPipeLength = nil
         combine.ad.travelPipeSide = nil
+        combine.ad.pipeUnfoldSide = nil -- od.89
     end
 end
 
@@ -179,8 +180,23 @@ end
 -- not for sugarcane harvesters, choppers!!!
 function AutoDrive.getPipeSide(combine)
     -- od.78: a bunker harvester's side belongs to its travel frame, not a chase
-    -- waypoint or an articulated pipe component. Only learn from a deployed outlet.
+    -- waypoint or an articulated pipe component.
+    -- od.89: decided by the pipe JOINT's strip (AutoDrive.getHarvesterStrip). Joint in the centre strip: the way the
+    -- pipe unfolds (AutoDrive.getPipeUnfoldSide). Only if neither answers: learn from a deployed outlet as before.
     if combine.ad ~= nil and combine.ad.isHarvester then
+        local joint = AutoDrive.getPipeJoint(combine)
+        if joint ~= nil then
+            local jx, jy, jz = getWorldTranslation(joint)
+            local jlx = AutoDrive.worldToLocal(combine, jx, jy, jz, combine.ad.ADRootNode)
+            local strip = AutoDrive.getHarvesterStrip(combine, jlx)
+            if strip == 0 then
+                strip = AutoDrive.getPipeUnfoldSide(combine, joint, jlx)
+            end
+            if strip ~= 0 then
+                combine.ad.travelPipeSide = strip
+                return strip
+            end
+        end
         local spec = combine.spec_pipe
         local settled = spec == nil or spec.currentState ~= 0
         if settled and AutoDrive.isPipeOut(combine) then
@@ -188,9 +204,9 @@ function AutoDrive.getPipeSide(combine)
             if node ~= nil then
                 local x, y, z = getWorldTranslation(node)
                 local lx = AutoDrive.worldToLocal(combine, x, y, z, combine.ad.ADRootNode)
-                local halfW = AutoDrive.getHarvesterHalfSize(combine)
-                if math.abs(lx) > halfW + 0.25 then
-                    combine.ad.travelPipeSide = AutoDrive.sign(lx)
+                local strip = AutoDrive.getHarvesterStrip(combine, lx)
+                if strip ~= 0 then
+                    combine.ad.travelPipeSide = strip
                 end
             end
         end
@@ -208,6 +224,90 @@ function AutoDrive.getPipeSide(combine)
         combine.ad.storedPipeSide = AutoDrive.sign(diffX)
     end
     return AutoDrive.sign(diffX)
+end
+
+-- od.87: the joint the pipe swings out from (first moving pipe node), or nil if the pipe has none
+function AutoDrive.getPipeJoint(combine)
+    local spec = combine ~= nil and combine.spec_pipe or nil
+    if spec ~= nil and spec.nodes ~= nil and spec.nodes[1] ~= nil and spec.nodes[1].node ~= nil
+        and spec.nodes[1].node ~= 0 then
+        return spec.nodes[1].node
+    end
+    return nil
+end
+
+-- od.89: the harvester's box (getHarvesterHalfSize) plus STRIP_BORDER on each side, cut into three equal strips:
+-- left (1), centre (0), right (-1). x is sideways in the harvester's frame (ADRootNode), left = +.
+-- Past the outer edge still counts as that side; the centre strip is the middle third.
+AutoDrive.STRIP_BORDER = 1 -- m out from each side of the box
+function AutoDrive.getHarvesterStripEdges(combine)
+    local halfW = AutoDrive.getHarvesterHalfSize(combine)
+    local outer = halfW + AutoDrive.STRIP_BORDER
+    return outer / 3, outer -- centre strip half width, outer edge
+end
+
+function AutoDrive.getHarvesterStrip(combine, x)
+    local centreHalf = AutoDrive.getHarvesterStripEdges(combine)
+    if math.abs(x) <= centreHalf then
+        return 0
+    end
+    return AutoDrive.sign(x)
+end
+
+-- od.89: joint in the centre strip: which side the pipe swings to when unfolded. The game keeps each pipe node's
+-- position per state (Pipe:loadPipeNodes, spec.nodes[i].states[s]); put a helper node where the joint sits in the
+-- unloading state and carry the outlet (its current offset from the joint) along. 1 / -1, or 0 if it can't tell.
+function AutoDrive.getPipeUnfoldSide(combine, joint, jointX)
+    if combine.ad ~= nil and combine.ad.pipeUnfoldSide ~= nil then
+        return combine.ad.pipeUnfoldSide
+    end
+    local spec = combine.spec_pipe
+    local entry = spec ~= nil and spec.nodes ~= nil and spec.nodes[1] or nil
+    local outlet = AutoDrive.getDischargeNode(combine)
+    if entry == nil or entry.states == nil or outlet == nil or createTransformGroup == nil then
+        return 0
+    end
+    local state = spec.numStates
+    if spec.unloadingStates ~= nil then
+        for s = spec.numStates or 0, 1, -1 do
+            if spec.unloadingStates[s] then
+                state = s
+                break
+            end
+        end
+    end
+    local st = state ~= nil and entry.states[state] or nil
+    if st == nil or st.translation == nil or st.rotation == nil then
+        return 0
+    end
+    local ox, oy, oz = getWorldTranslation(outlet)
+    local vx, vy, vz = worldToLocal(joint, ox, oy, oz)
+    local helper = createTransformGroup("adPipeUnfold")
+    link(getParent(joint), helper)
+    setTranslation(helper, st.translation[1], st.translation[2], st.translation[3])
+    setRotation(helper, st.rotation[1], st.rotation[2], st.rotation[3])
+    local wx, wy, wz = localToWorld(helper, vx, vy, vz)
+    delete(helper)
+    local lx = AutoDrive.worldToLocal(combine, wx, wy, wz, combine.ad.ADRootNode)
+    local side = AutoDrive.getHarvesterStrip(combine, lx)
+    if side == 0 and math.abs(lx - jointX) > 0.25 then
+        side = AutoDrive.sign(lx - jointX)
+    end
+    if side ~= 0 and combine.ad ~= nil then
+        combine.ad.pipeUnfoldSide = side
+    end
+    return side
+end
+
+-- od.87: the pipe is moving (folding or unfolding)
+function AutoDrive.isPipeMoving(combine)
+    local spec = combine ~= nil and combine.spec_pipe or nil
+    return spec ~= nil and spec.currentState == 0
+end
+
+-- od.87: out and finished moving; pipes without a pipe spec count as out whenever isPipeOut says so
+function AutoDrive.isPipeFullyOut(combine)
+    return not AutoDrive.isPipeMoving(combine) and AutoDrive.isPipeOut(combine)
 end
 
 function AutoDrive.getPipeLength(combine)

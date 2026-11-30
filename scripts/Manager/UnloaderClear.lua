@@ -109,6 +109,35 @@ function ADUnloaderClear.getFruits(harvesters)
     return fruits
 end
 
+-- od.87: forage harvesters get a short front strip (the truck loads from either side), and a
+-- harvester standing still has none for the "in the way" checks (it cannot drive into the truck).
+ADUnloaderClear.CHOPPER_AHEAD_LENGTH = 15 -- m
+ADUnloaderClear.CHOPPER_NEAR_DISTANCE = 20 -- m: closer to a forage harvester, its route is not checked against the strip
+ADUnloaderClear.STAND_SPEED = 1           -- km/h: slower than this counts as standing
+ADUnloaderClear.STAND_TIME = 2000         -- ms standing before the strip is dropped
+
+function ADUnloaderClear.getAheadLength(entry)
+    if entry.harvester ~= nil and entry.harvester.ad ~= nil and entry.harvester.ad.isChopper then
+        return ADUnloaderClear.CHOPPER_AHEAD_LENGTH
+    end
+    return ADUnloaderClear.AHEAD_LENGTH
+end
+
+function ADUnloaderClear.isStanding(entry)
+    local vehicle = entry.root or entry.harvester
+    if vehicle == nil or vehicle.ad == nil or g_time == nil then return false end
+    local ad = vehicle.ad
+    -- a gap in checks means we did not see it the whole time: start counting again
+    if ad.odStandChecked == nil or g_time - ad.odStandChecked > 500 then ad.odStandSince = nil end
+    ad.odStandChecked = g_time
+    if (vehicle.lastSpeedReal or 0) * 3600 >= ADUnloaderClear.STAND_SPEED then
+        ad.odStandSince = nil
+        return false
+    end
+    ad.odStandSince = ad.odStandSince or g_time
+    return g_time - ad.odStandSince >= ADUnloaderClear.STAND_TIME
+end
+
 -- the strip in front of the harvester, margin wider on each side than it works
 function ADUnloaderClear.getAheadBox(entry, margin)
     local root = entry.frame or entry.root -- PropaineX edit (3.10.0.0): Nexat
@@ -116,9 +145,10 @@ function ADUnloaderClear.getAheadBox(entry, margin)
     local dirX, _, dirZ = AutoDrive.localDirectionToWorld(root, 0, 0, 1)
     local _, halfLength = AutoDrive.getHarvesterHalfSize(root)
     local length = halfLength * 2
-    local centre = length / 2 + ADUnloaderClear.AHEAD_LENGTH / 2
+    local aheadLength = ADUnloaderClear.getAheadLength(entry) -- od.87
+    local centre = length / 2 + aheadLength / 2
     return ADUnloaderEscape.makeBox(x + dirX * centre, y, z + dirZ * centre, dirX, dirZ,
-        entry.width / 2 + margin, ADUnloaderClear.AHEAD_LENGTH / 2)
+        entry.width / 2 + margin, aheadLength / 2)
 end
 
 function ADUnloaderClear.getHeadland(harvesters)
@@ -158,12 +188,22 @@ function ADUnloaderClear.getApproachDanger(vehicle, harvesters, wayPoints, index
         end
     end
     for _, entry in ipairs(harvesters) do
-        local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
-        for _, box in ipairs(boxes) do
-            if AutoDrive.boxesIntersect(ahead, box) then return entry, "in front" end
-        end
-        for _, box in ipairs(sweeps) do
-            if AutoDrive.boxesIntersect(ahead, box) then return entry, "route crosses front" end
+        if not ADUnloaderClear.isStanding(entry) then -- od.87: no front strip while it stands
+            local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
+            for _, box in ipairs(boxes) do
+                if AutoDrive.boxesIntersect(ahead, box) then return entry, "in front" end
+            end
+            -- od.87: close to a forage harvester the route only runs in beside it; its look-ahead
+            -- overshoot clipped the strip and sent the truck away just as it arrived
+            local nearChopper = false
+            if entry.harvester ~= nil and entry.harvester.ad ~= nil and entry.harvester.ad.isChopper then
+                local vx, _, vz = getWorldTranslation(vehicle.components[1].node)
+                local hx, _, hz = getWorldTranslation((entry.root or entry.harvester).components[1].node)
+                nearChopper = MathUtil.vector2Length(vx - hx, vz - hz) <= ADUnloaderClear.CHOPPER_NEAR_DISTANCE
+            end
+            for _, box in ipairs(nearChopper and {} or sweeps) do
+                if AutoDrive.boxesIntersect(ahead, box) then return entry, "route crosses front" end
+            end
         end
     end
     return nil
@@ -189,8 +229,11 @@ function ADUnloaderClear.clearApproach(task, dt, checkRoute)
         return true
     end
     Logging.info("[AD] %s: moving clear of harvester approach (%s)", ADDiag.name(vehicle), reason)
+    -- od.87: remember the harvester so the cover can stay open while it moves clear
+    local lastCombine = mode.combine
     ADUnloaderClear.start(mode, x, z, dirX, dirZ, false)
     mode.combine, mode.followingUnloader, mode.targetUnloader = nil, nil, nil
+    mode.moveClearCombine = lastCombine
     return true
 end
 
@@ -226,10 +269,12 @@ end
 function ADUnloaderClear.getDanger(vehicle, harvesters, fruits)
     local boxes = ADUnloaderEscape.getUnitBoxes(vehicle)
     for _, entry in ipairs(harvesters) do
-        local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
-        for _, box in ipairs(boxes) do
-            if AutoDrive.boxesIntersect(ahead, box) then
-                return "ahead"
+        if not ADUnloaderClear.isStanding(entry) then -- od.87: no front strip while it stands
+            local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
+            for _, box in ipairs(boxes) do
+                if AutoDrive.boxesIntersect(ahead, box) then
+                    return "ahead"
+                end
             end
         end
     end
@@ -459,6 +504,7 @@ function ADUnloaderClear.start(mode, x, z, dirX, dirZ, straightFallback)
     local direction = dirX ~= nil and {x = dirX, z = dirZ} or nil
     mode.activeTask = MoveClearOfHarvesterTask:new(vehicle, target, direction, straightFallback)
     mode.state = mode.STATE_MOVE_CLEAR
+    mode.moveClearCombine = nil -- od.87: only clearApproach sets it (cover stays open)
     vehicle.ad.taskModule:addTask(mode.activeTask)
 end
 
