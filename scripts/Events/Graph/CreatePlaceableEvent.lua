@@ -39,7 +39,7 @@ function CreatePlaceableEvent:writeStream(streamId, connection)
             streamWriteUInt32(streamId, incoming)
         end
 
-        streamWriteUInt8(streamId, wp.flags)
+        streamWriteInt32(streamId, wp.flags)
     end
 
     -- writing the amount of markers we are going to send
@@ -78,7 +78,7 @@ function CreatePlaceableEvent:readStream(streamId, connection)
             wp.incoming[ii] = streamReadUInt32(streamId)
         end
 
-        local flags = streamReadUInt8(streamId)
+        local flags = streamReadInt32(streamId)
 
         wp.flags = flags
 

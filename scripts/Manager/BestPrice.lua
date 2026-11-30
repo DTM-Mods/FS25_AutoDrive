@@ -359,11 +359,28 @@ function ADBestPrice.apply(vehicle, useFirstMarker)
     return true
 end
 
+-- Clear per-run best-price state when AutoDrive stops or switches away from delivery modes
+function ADBestPrice.reset(vehicle)
+    if vehicle ~= nil and vehicle.ad ~= nil then
+        vehicle.ad.bestPriceActive = nil
+        vehicle.ad.bestPriceProducts = nil
+        vehicle.ad.bestPriceFillBefore = nil
+    end
+end
+
 -- ADTrailerModule: may this trailer unload here? Each product only unloads the products of this stop
 function ADBestPrice.mayUnload(vehicle, trailer)
     local products = vehicle.ad ~= nil and vehicle.ad.bestPriceProducts or nil
-    if products == nil or vehicle.ad.bestPriceActive ~= true or trailer.getCurrentDischargeNode == nil or trailer.getFillUnitFillType == nil then
+    if products == nil or vehicle.ad.bestPriceActive ~= true or ADBestPrice.getMode(vehicle) == ADBestPrice.OFF
+        or trailer.getCurrentDischargeNode == nil or trailer.getFillUnitFillType == nil then
         return true
+    end
+    local stateModule = vehicle.ad.stateModule
+    if stateModule ~= nil and stateModule.getMode ~= nil then
+        local mode = stateModule:getMode()
+        if mode ~= AutoDrive.MODE_PICKUPANDDELIVER and mode ~= AutoDrive.MODE_DELIVERTO then
+            return true
+        end
     end
     local node = trailer:getCurrentDischargeNode()
     if node == nil or node.fillUnitIndex == nil then

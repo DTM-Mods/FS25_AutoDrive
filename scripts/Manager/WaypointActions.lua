@@ -251,11 +251,9 @@ function ADWaypointActions.onReached(vehicle, wp)
     end
     local lights = ADWaypointActions.getLights(wp.flags)
     if lights ~= ADWaypointActions.LIGHTS_UNCHANGED and vehicle.setLightsTypesMask ~= nil then
-        if lights == ADWaypointActions.LIGHTS_ON then
-            vehicle:setLightsTypesMask(ADWaypointActions.LIGHTS_ON_MASK)
-        else
-            vehicle:setLightsTypesMask(0)
-        end
+        local mask = lights == ADWaypointActions.LIGHTS_ON and ADWaypointActions.LIGHTS_ON_MASK or 0
+        vehicle:setLightsTypesMask(mask)
+        vehicle.ad.actionLightsOverride = mask
     end
 end
 

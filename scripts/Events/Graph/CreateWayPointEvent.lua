@@ -44,7 +44,7 @@ function AutoDriveCreateWayPointEvent:writeStream(streamId, connection)
 		end
 	end
 
-	streamWriteUInt16(streamId, self.flags)
+	streamWriteInt32(streamId, self.flags)
 	streamWriteBool(streamId, self.connect)
 	streamWriteBool(streamId, self.reverseDirection)
 	streamWriteBool(streamId, self.dualConnection)
@@ -72,7 +72,7 @@ function AutoDriveCreateWayPointEvent:readStream(streamId, connection)
 		end
 	end
 
-	self.flags = streamReadUInt16(streamId)
+	self.flags = streamReadInt32(streamId)
 	self.connect = streamReadBool(streamId)
 	self.reverseDirection = streamReadBool(streamId)
 	self.dualConnection = streamReadBool(streamId)

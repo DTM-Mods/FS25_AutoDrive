@@ -3,6 +3,22 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.91 (2026-11-30, PropaineX): fix Overdrive vs base AutoDrive clashes (pipe-lock wait, MP flags, lights, best-price reset)
+*Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 7db32d98...5b7f; od.90 archived 20261130-115516).*
+
+- Fixed: `od.87`'s "wait beside the pipe joint while the pipe swings out" check was unreachable whenever Active
+  Unloading / Pipe Lock was enabled (`FollowCombineTask:updatePipeLock` returned earlier in `update()`). It now
+  runs inside `updatePipeLock` with front-strip clearance still taking priority.
+- Fixed: multiplayer waypoint creation (`CreateWayPointEvent` and `CreatePlaceableEvent`) still serialized
+  waypoint flags as 16-bit / 8-bit integers, silently truncating Overdrive's unlock-load and speed-zone bits
+  (bits 16-18). Both events now use `Int32`.
+- Fixed: waypoint-action lights (`LIGHTS_ON` / `LIGHTS_OFF`) were immediately overwritten on the same frame by
+  base AutoDrive's `updateAutoDriveLights()` automatic day/night check. `actionLightsOverride` now preserves the
+  waypoint action until AutoDrive stops.
+- Fixed: `bestPriceActive` / `bestPriceProducts` were not cleared on `stopAutoDrive()` and were not gated by
+  active mode in `ADBestPrice.mayUnload()`, allowing stale Best Price state to block unloading after switching
+  a truck to Combine Unloader or BGA.
+
 ## 3.0.1.4-od.90 (2026-11-30, PropaineX): trailer Z offset on joint approach, CP pipe-wait timeout, wrong-side memory
 *Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 d5db3fed...3874; od.89 archived 20261130-100310).*
 

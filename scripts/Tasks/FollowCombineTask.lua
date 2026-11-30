@@ -1164,6 +1164,24 @@ function FollowCombineTask:updatePipeLock(dt)
         sdm:update(dt)
         return
     end
+    -- od.87 / od.91: close to a bunker harvester whose pipe is still swinging out: wait beside the joint until
+    -- it is fully out, then the chase point moves to the tip (CombineUnloaderMode:getPipeChasePosition)
+    local mode = self.vehicle.ad.modes ~= nil and self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD] or nil
+    if AutoDrive.isPipeMoving ~= nil and AutoDrive.isPipeMoving(self.combine)
+        and mode ~= nil and mode.getDistanceToCombine ~= nil
+        and mode:getDistanceToCombine() <= (CombineUnloaderMode.PIPE_TIP_DISTANCE or 10) then
+        if ADUnloaderClear ~= nil and ADUnloaderClear.clearApproach ~= nil and ADUnloaderClear.clearApproach(self, dt, false) then return end
+        if not self.waitingForPipe then
+            if Logging ~= nil and ADDiag ~= nil then
+                Logging.info("[AD] %s: waiting for the pipe to finish moving out", ADDiag.name(self.vehicle))
+            end
+            self.waitingForPipe = true
+        end
+        sdm:stopVehicle()
+        sdm:update(dt)
+        return
+    end
+    self.waitingForPipe = nil
     if self:updatePipeRun(dt) then
         return
     end

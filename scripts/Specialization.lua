@@ -1244,6 +1244,10 @@ function AutoDrive:stopAutoDrive()
             self.ad.drivePathModule:reset()
             self.ad.specialDrivingModule:reset()
             self.ad.trailerModule:reset()
+            self.ad.actionLightsOverride = nil
+            if ADBestPrice ~= nil and ADBestPrice.reset ~= nil then
+                ADBestPrice.reset(self)
+            end
 
             if self.spec_locomotive and self.ad and self.ad.trainModule then
                 self.ad.trainModule:reset()
@@ -1824,7 +1828,11 @@ function AutoDrive:updateAutoDriveLights(switchOff)
             isInBunkerSilo = AutoDrive.isVehicleInBunkerSiloArea(self)
         end
 
-        if self.updateAutomaticLights ~= nil then
+        if self.ad.actionLightsOverride ~= nil then
+            if self.setLightsTypesMask ~= nil then
+                self:setLightsTypesMask(self.ad.actionLightsOverride)
+            end
+        elseif self.updateAutomaticLights ~= nil then
             self:updateAutomaticLights(not g_currentMission.environment.isSunOn, isOnField or isInRangeToLoadUnloadTarget or isInBunkerSilo)
         end
 
