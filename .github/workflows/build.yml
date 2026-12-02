@@ -35,8 +35,9 @@ jobs:
       version-suffix: '-od\.[0-9]+'
       build-command: python tools/build_mod.py --version "$BUILD_VERSION" --out dist/FS25_AutoDrive.zip
       test-command: |
-        python -m pip install --quiet lupa==2.8
         python tools/ci_checks.py
         python tools/tests/run_all.py 100
+      spec-check: report                     # a fork: only DTM's changes are specified (docs/specs)
+      spec-tests: tools/tests
       notes-command: python tools/release_notes.py "$VERSION"
       install-note: none                     # its notes have their own Install section

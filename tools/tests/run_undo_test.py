@@ -2,7 +2,7 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-from lupa import LuaRuntime
+from lupa.lua51 import LuaRuntime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the mod is two folders up: <repo>/tools/tests
@@ -96,6 +96,7 @@ def run(seed, n_wp, n_ops):
     steps = [i for i in range(1, len(snaps)) if snaps[i] != snaps[i - 1]]
     expected = min(len(steps), 100)
     if undo_count != expected:
+        # UNDO-003 the history keeps every step up to the last 100
         raise AssertionError("seed %d: %d undo steps, expected %d" % (seed, undo_count, expected))
 
     for k, i in enumerate(reversed(steps[-expected:])):
@@ -105,10 +106,13 @@ def run(seed, n_wp, n_ops):
         if ss != snaps[i - 1]:
             import difflib
             print("\n".join(difflib.unified_diff(snaps[i - 1].split("\n"), ss.split("\n"), "expected", "actual", lineterm="", n=0)))
+            # UNDO-001 each undo restores the network before the edit
             raise AssertionError("seed %d: undo %d (op %d: %s) did not restore state" % (seed, k + 1, i - 1, ops[i - 1]))
         if client.globals().snapshot() != ss:
+            # UNDO-063 the client applies the same undo event and matches the server
             raise AssertionError("seed %d: client differs after undo %d" % (seed, k + 1))
     server.execute("ADUndoManager:undo(nil)")
+    # UNDO-004 nothing left to undo
     assert server.eval("FEEDBACK[#FEEDBACK]") == "AD_undo_empty"
 
     for k, i in enumerate(steps[-expected:]):
@@ -116,14 +120,17 @@ def run(seed, n_wp, n_ops):
         sync_client(server, client)
         ss = server.globals().snapshot()
         if ss != snaps[i]:
+            # UNDO-002 each redo restores the network after the edit
             raise AssertionError("seed %d: redo %d (op %d: %s) did not restore state" % (seed, k + 1, i - 1, ops[i - 1]))
         if client.globals().snapshot() != ss:
             raise AssertionError("seed %d: client differs after redo %d" % (seed, k + 1))
     server.execute("ADUndoManager:redo(nil)")
+    # UNDO-004 nothing left to redo
     assert server.eval("FEEDBACK[#FEEDBACK]") == "AD_redo_empty"
 
     server.execute("ADUndoManager:undo(nil)")
     server.execute("ADGraphManager:createWayPointWithConnections(1, 2, 3, {}, {}, 0, false, false, false, nil, false)")
+    # UNDO-005 a new edit after an undo clears the redo steps
     assert server.eval("#ADUndoManager:getRedoStack(ADUndoManager.getLocalOwner())") == 0
     return len(ops)
 

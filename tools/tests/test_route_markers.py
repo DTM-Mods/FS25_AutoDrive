@@ -3,7 +3,7 @@ changed for a moment (not while a waypoint is dragged), every problem gets a bea
 loose waypoints orange, the others red), the near ones their text, a count under the HUD with the nearest distance,
 an arrow when the nearest is out of sight, squares on the big map; nothing with the setting or the editor off."""
 import os
-from lupa.lua55 import LuaRuntime
+from lupa.lua51 import LuaRuntime
 
 MOD = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -14,7 +14,7 @@ def read(*parts):
 
 s = LuaRuntime(unpack_returned_tuples=True)
 s.execute("""
-    unpack = table.unpack
+    unpack = unpack or table.unpack
     g_time = 0
     function wp(id, x, z, out) return {id = id, x = x, y = 0, z = z, out = out, incoming = {}, flags = 0} end
     -- a two-way road 1 = 2 = 3 with targets at both ends, 3 -> 4 a dead end, 5 loose far away
@@ -65,40 +65,56 @@ s.execute(read("scripts", "Manager", "RouteMarkers.lua"))
 
 # changes are counted (and the old markChanges still runs); checked only after 1.5 s without changes
 s.execute("ADGraphManager:markChanges(); g_time = 1000; ADRouteMarkers:draw(vehicle)")
+# CHECK-030 changes are counted, the old markChanges still runs
 assert s.eval("ADGraphManager.marked") is True and s.eval("ADRouteMarkers.changes") == 1
+# CHECK-030 not checked before 1.5 s without changes
 assert s.eval("#ADRouteMarkers.problems") == 0 and s.eval("#LINES") == 0
 # not while a waypoint is dragged
 s.execute("g_time = 3000; vehicle.ad.nodeToMoveId = 4; ADRouteMarkers:draw(vehicle)")
+# CHECK-030 not while a waypoint is dragged
 assert s.eval("#ADRouteMarkers.problems") == 0
 s.execute("vehicle.ad.nodeToMoveId = nil; ADRouteMarkers:draw(vehicle)")
+# CHECK-030 checked once the drag is over
 assert s.eval("#ADRouteMarkers.problems") == 2
 # a beacon each: the dead end (orange) near, the loose waypoint (2 km away) too; the near one has its text, the far
 # one not; under the HUD the count and the nearest distance
 lines = [dict(l.items()) for l in s.eval("LINES").values()]
 beacons = [l for l in lines if l["top"] == 25]
+# CHECK-031 a 25 m beacon each, orange for dead end and loose
 assert sorted(b["x"] for b in beacons) == [30, 2000] and all(b["r"] == 1 and b["g"] == 0.55 for b in beacons)
 texts = list(s.eval("TEXTS").values())
+# CHECK-031 text for the near one, not the far one
 assert "Dead end" in texts and "Loose" not in texts
+# CHECK-032 the count is not drawn with the beacons
 assert not any(t.startswith("Route check") for t in texts)
 # the count under the HUD comes on its own, on a dark box as wide as its text, drawn before the HUD
 s.execute("reset(); ROUND_RECTS = {}; ADRouteMarkers:drawSummary(vehicle)")
+# CHECK-032 the count and the nearest distance
 assert list(s.eval("TEXTS").values()) == ["Route check: 2 problems, the nearest 30 m away"]
+# CHECK-032 on a box wider than its text
 assert s.eval("#ROUND_RECTS") == 1 and s.eval("ROUND_RECTS[1].w") > s.eval("getTextWidth(0.012, TEXTS[1])")
+# CHECK-032 a dark box
 assert s.eval("ROUND_RECTS[1].color == ADHudStyle.C.bg")
 s.execute("SETTINGS.showRouteProblems = false; reset(); ADRouteMarkers:drawSummary(vehicle); SETTINGS.showRouteProblems = true")
+# CHECK-032 CHECK-035 no count with the setting off
 assert s.eval("#TEXTS") == 0
 s.execute("reset()")
+# CHECK-033 no arrow while the nearest is in sight
 assert s.eval("#ARROWS") == 0
 # not checked again without changes
 s.execute("ADRouteMarkers.problems = {}; ADRouteMarkers:draw(vehicle)")
+# CHECK-030 not checked again without changes
 assert s.eval("#ADRouteMarkers.problems") == 0
 s.execute("ADGraphManager:markChanges(); g_time = 5000; reset(); ADRouteMarkers:draw(vehicle)")
+# CHECK-030 checked again after a change
 assert s.eval("#ADRouteMarkers.problems") == 2
 # the nearest one out of sight: an arrow towards it
 s.execute("VIEW = {500, 500}; reset(); ADRouteMarkers:draw(vehicle)")
+# CHECK-033 an arrow when the nearest is out of sight
 assert s.eval("#ARROWS") == 1
 # the big map: a square (and its black border) for each
 s.execute("reset(); ADRouteMarkers:drawOnMap({})")
+# CHECK-034 a square and its border each on the big map
 assert s.eval("#SQUARES") == 4
 # a trap is red
 s.execute("""
@@ -106,24 +122,32 @@ s.execute("""
     ADGraphManager:markChanges(); g_time = 9000; VIEW = {0, 0}; reset(); ADRouteMarkers:draw(vehicle)
 """)
 kinds = sorted(p.kind for p in s.eval("ADRouteMarkers.problems").values())
+# CHECK-001 CHECK-031 a trap is found
 assert kinds == [1, 3], kinds
 red = [dict(l.items()) for l in s.eval("LINES").values() if l.top == 25 and l.g == 0.1]
+# CHECK-031 a trap is red
 assert len(red) == 1
 # nothing with the setting off or the editor off
 for off in ("SETTINGS.showRouteProblems = false", "EDITOR = false"):
     s.execute("SETTINGS.showRouteProblems = true; EDITOR = true; reset(); " + off + "; ADRouteMarkers:draw(vehicle); ADRouteMarkers:drawOnMap({})")
+    # CHECK-035 nothing with the setting or the editor off
     assert s.eval("#LINES") == 0 and s.eval("#SQUARES") == 0 and s.eval("#TEXTS") == 0
 
 # wiring
 reg = read("register.lua")
+# CHECK-036 loaded after the route check and the fleet map
 assert reg.index("scripts/Manager/RouteMarkers.lua") > reg.index("scripts/Gui/FleetMap.lua") > reg.index("scripts/Manager/RouteCheck.lua")
 spec = read("scripts", "Specialization.lua")
+# CHECK-036 drawn by the vehicle
 assert "ADRouteMarkers.safeDraw(self)" in spec
+# CHECK-032 the count is drawn before the HUD
 assert spec.index("ADRouteMarkers.safeDrawSummary(self)") < spec.index("AutoDrive.Hud:drawHud(self)")
+# CHECK-036 a row on the Overdrive tab
 assert 'name="showRouteProblems"' in read("gui", "overdriveSettingsPage.xml")
 for f in os.listdir(os.path.join(MOD, "translations")):
     t = read("translations", f)
     for key in ("gui_ad_showRouteProblems", "gui_ad_showRouteProblems_tooltip", "AD_routeMarkers_summary"):
+        # CHECK-036 translated
         assert 'name="%s"' % key in t, (f, key)
 
 print("OK: route problems where they are (checked after 1.5 s without changes, not while dragging, beacons in "

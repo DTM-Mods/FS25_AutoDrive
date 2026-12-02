@@ -122,7 +122,7 @@ AutoDrive.colors = {
 	ad_color_previewOk = { 0.3, 0.9, 0, 1 },
 	ad_color_previewNotOk = { 1, 0.1, 0, 1 },
 	ad_color_textInputBackground = { 0.0227, 0.5346, 0.8519, 1 }, -- Giants original
-	-- Overdrive: the HUD in CourseCorrect's look (ADHudStyle); linear values, the sRGB colour behind --
+	-- Overdrive: the HUD in CourseCorrect's look (ADHudStyle); linear values, the sRGB color behind --
 	ad_color_hudTextDefault = { 0.8524, 0.8727, 0.8933, 1 },       -- #edf0f2
 	ad_color_hudTextHover = { 0.0474, 0.6121, 0.2273, 1 },         -- #40cc82
 	ad_color_hudTextSpecial = { 0.0290, 0.4854, 0.1726, 1 },       -- #33b873
@@ -135,7 +135,7 @@ AutoDrive.colors = {
 
 AutoDrive.currentColors = {} -- this will hold the current colors, derived from default colors above, overwritten by local settings
 
--- Overdrive: the HUD colours before the new look: a saved colour still at one of these was never changed by the
+-- Overdrive: the HUD colors before the new look: a saved color still at one of these was never changed by the
 -- player, so it gets the new default instead of keeping the old look
 AutoDrive.previousHudColors = {
 	ad_color_hudTextDefault = { 1, 1, 1, 1 },

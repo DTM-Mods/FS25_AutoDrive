@@ -66,7 +66,7 @@ function ADOverdriveSettings.refresh(page)
     ADOverdriveSettings.restripe(page)
 end
 
--- alternating row colours, starting again after every section header
+-- alternating row colors, starting again after every section header
 function ADOverdriveSettings.restripe(page)
     local layout = page.boxLayout
     if layout == nil or layout.elements == nil then

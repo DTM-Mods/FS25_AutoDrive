@@ -60,11 +60,11 @@ function ADTidyTools.straighten(points)
     return result
 end
 
--- removes kinks, a few times: each waypoint moves towards the line between its neighbours, to the point
+-- removes kinks, a few times: each waypoint moves towards the line between its neighbors, to the point
 -- there that matches its own place along the route. So it only moves sideways out of a kink and never slides
--- along the route towards a far neighbour (the middle of the neighbours did that when the spacing was uneven:
+-- along the route towards a far neighbor (the middle of the neighbors did that when the spacing was uneven:
 -- next to a long connection a waypoint was pulled far away). A move is at most half the distance to the nearer
--- neighbour.
+-- neighbor.
 function ADTidyTools.smooth(points)
     local current = {}
     for i, p in ipairs(points) do

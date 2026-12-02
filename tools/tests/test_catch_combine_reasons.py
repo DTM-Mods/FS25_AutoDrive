@@ -67,30 +67,37 @@ def state():
 
 
 # just started: planning, no tries counted yet
+# CATCH-001 starting: planning
 assert info() == "$l10n_AD_task_catch_up_with_combine; - $l10n_AD_task_catch_planning;", info()
 # planning finished without a path: no path (a finished path finding starts the count of tries again)
 s.execute("TASK:update(5000)")
 assert state() == "STATE_PATHPLANNING", state()
 s.execute("PATH = {}; TASK:update(16)")
+# CATCH-001 no path, the count of 8
 assert info().endswith("$l10n_AD_task_catch_no_path; (1/8)"), info()
+# CATCH-002 the new path is logged
 assert "Truck, catching up with Combine: No way to the combine found, trying again (new path 1 of 8)" in s.eval("LOG[#LOG]"), s.eval("LOG[#LOG]")
 # (the wait before planning again is over after a second: update(5000) gets past it)
 # a path this time, driving; the combine moves on more than 85 m: planning again
 s.execute("PATH = {{x = 0, z = 0}}; TASK:update(5000); TASK:update(16)")
 assert state() == "STATE_DRIVING", state()
 s.execute("POS[2] = {0, 140}; TASK:update(16)")
+# CATCH-001 the combine moved on
 assert info().endswith("$l10n_AD_task_catch_combine_moved; (2/8)"), info()
 # at the end of the path, but at an angle to the combine: not lined up
 s.execute("POS[2] = {0, 50}; TASK:update(5000); TASK:update(16)")
 assert state() == "STATE_DRIVING", state()
 s.execute("ANGLE = 60; TARGET_REACHED = true; TASK:update(16)")
+# CATCH-001 not lined up
 assert info().endswith("$l10n_AD_task_catch_not_lined_up; (3/8)"), info()
 # it would have to chase behind the combine, and that spot is not on the combine's field
 s.execute("CHASE_SIDE = AutoDrive.CHASEPOS_REAR; FIELD.chase = 8; TASK:update(5000)")
 assert state() == "STATE_DELAY_PATHPLANNING", state()
+# CATCH-001 the spot behind is off the field, the count of 20
 assert info().endswith("$l10n_AD_task_catch_chase_off_field; (1/20)"), info()
 # behind the combine on its field, but the combine is almost full
 s.execute("FIELD.chase = 7; COMBINE_FILL = 0.88; TASK:update(5000)")
+# CATCH-001 the combine is almost full
 assert info().endswith("$l10n_AD_task_catch_combine_almost_full; (2/20)"), info()
 
 # driving circles: not lined up again and again; the 8th new path in a row makes it stand still for 30 s, it says why
@@ -100,32 +107,42 @@ s.execute("""
     TASK = CatchCombinePipeTask:new(UNLOADER, COMBINE)
     for i = 1, 5 do TARGET_REACHED = false; TASK:update(5000); TASK:update(16); TARGET_REACHED = true; TASK:update(16) end
 """)
+# CATCH-003 the 8th new path pauses it once, the count is kept on the vehicle
 assert s.eval("UNLOADER.ad.catchReplans") == 0 and s.eval("#PAUSED") == 1
+# CATCH-003 the last reason, the tries, 30 s
 assert s.eval("PAUSED[1].reason") == "AD_task_catch_not_lined_up" and s.eval("PAUSED[1].tries") == 8 and s.eval("PAUSED[1].seconds") == 30
+# CATCH-003 the HUD countdown
 assert info().endswith("$l10n_AD_task_catch_paused; (30 s)"), info()
 s.execute("STOPPED = 0; TASK:update(20000)")
+# CATCH-003 standing still meanwhile
 assert state() == "STATE_DELAY_PATHPLANNING" and s.eval("STOPPED") == 1 and info().endswith("(10 s)"), info()
 s.execute("TASK:update(10000); TASK:update(5000)")
+# CATCH-003 plans again after the pause
 assert state() == "STATE_PATHPLANNING", state()
 # lined up: the count starts again
 s.execute("UNLOADER.ad.catchReplans = 5; ANGLE = 10; TASK:update(16); TARGET_REACHED = true; TASK:update(16)")
+# CATCH-003 lined up: the count starts again
 assert state() == "STATE_FINISHED" and s.eval("UNLOADER.ad.catchReplans") == 0, state()
 # the message: names, count, last reason, what to check (both settings by their translated names)
 diag = t.read(os.path.join(t.MOD, "scripts", "Manager", "Diagnostics.lua"))
 body = diag[diag.index("function ADDiag.catchPaused"):]
 body = body[:body.index("\nend\n")]
 for part in ("$l10n_AD_diag_catchPaused;", "$l10n_AD_diag_newPaths;", "$l10n_AD_hint_catchPaused;", "$l10n_gui_ad_restrictToField;", "$l10n_gui_ad_followOnlyOnField;"):
+    # CATCH-003 the message names both settings
     assert part in body, part
 for f in os.listdir(os.path.join(t.MOD, "translations")):
     text = t.read(os.path.join(t.MOD, "translations", f))
     for key in ("AD_task_catch_paused", "AD_diag_catchPaused", "AD_diag_newPaths", "AD_hint_catchPaused"):
+        # CATCH-003 in every language
         assert 'name="%s"' % key in text, (f, key)
 
 # every reason has a text in the English translation, and the old catch-all is gone
 en = t.read(os.path.join(t.MOD, "translations", "translation_en.xml"))
 keys = set(re.findall(r'<text name="([^"]+)"', en))
 reasons = re.findall(r'CatchCombinePipeTask\.DELAY_\w+ = "(\w+)"', t.read(os.path.join(t.MOD, "scripts", "Tasks", "CatchCombinePipeTask.lua")))
+# CATCH-001 every reason has an English text
 assert len(reasons) == 8 and all(r in keys for r in reasons), reasons
+# CATCH-001 the old catch-all is gone
 assert "AD_task_unload_area_in_fruit" not in keys
 print("OK: catching up with the combine says why it waits (starting, no path, combine moved, not lined up, "
       "spot behind off the field, combine almost full, paused) and, waiting behind the combine, how many of the 20 tries are used; "

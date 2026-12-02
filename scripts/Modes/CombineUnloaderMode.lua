@@ -649,7 +649,7 @@ function CombineUnloaderMode:getUnloaderOnSide()
     local diffX, _, diffZ = AutoDrive.worldToLocal(self.combine, vehicleX, vehicleY, vehicleZ, self.combine.ad.ADRootNode)
     local leftright = AutoDrive.CHASEPOS_UNKNOWN
     local frontback = AutoDrive.CHASEPOS_FRONT
-    -- od.89: left / right / centre by the three strips (AutoDrive.getHarvesterStrip); centre strip = no clear answer
+    -- od.89: left / right / center by the three strips (AutoDrive.getHarvesterStrip); center strip = no clear answer
     local strip = AutoDrive.getHarvesterStrip(self.combine, diffX)
     if strip ~= 0 then
         leftright = strip
@@ -904,7 +904,7 @@ function CombineUnloaderMode:getRearChaseOffsetX(leftBlocked, rightBlocked)
     local rearChaseOffset = (self.combine.size.width / 2 + self.vehicle.size.width / 2) + 1
 
     -- od.78: a rear waiting position must not send a bunker unloader up the
-    -- non-pipe side. If that lane is blocked or unknown, wait behind the centre.
+    -- non-pipe side. If that lane is blocked or unknown, wait behind the center.
     if self.combine.ad.isHarvester then
         local side = AutoDrive.getPipeSide(self.combine)
         if (side == AutoDrive.CHASEPOS_LEFT and not leftBlocked)
@@ -1040,7 +1040,7 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
                 chaseNode = rearChasePos
             end
         else
-            -- od.89: favour the left side (owner: middle-of-lands harvesting keeps the crop / windrows on the right);
+            -- od.89: favor the left side (owner: middle-of-lands harvesting keeps the crop / windrows on the right);
             -- right only when left is not OK. Replaces od.87's "side with the most open field" when planning.
             local leftOk = (not leftBlocked) and ((self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_LEFT) and angleToLeftChaseSide < angleToRearChaseSide) or planningPhase)
             local rightOk = (not rightBlocked) and (self:isUnloaderOnCorrectSide(AutoDrive.CHASEPOS_RIGHT) or planningPhase)

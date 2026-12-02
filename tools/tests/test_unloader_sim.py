@@ -338,30 +338,36 @@ def res(r):
 
 # 1. straight, starts behind on the pipe side
 r = run(scenario(startX=7.8, startZ=-30)); show(r)
+# PIPE-030 from behind on the pipe side: reaches the pipe, keeps its distance
 check("1 behind on pipe side: reaches the pipe", r.arrived is not None and r.lastPipe < 2, res(r))
 check("1 never closer than 0.5 m", r.minGap >= 0.5, res(r))
 
 # 2. starts behind, on the WRONG side (lazy-arc case)
 r = run(scenario(startX=-7.8, startZ=-30)); show(r)
+# PIPE-030 from behind on the wrong side: ends on the pipe side, keeps its distance
 check("2 behind on wrong side: ends under the pipe on the pipe side", r.lastPipe < 2 and r.sideAtEnd > 0, res(r))
 check("2 never touches (gap >= 0.5 m)", r.minGap >= 0.5, res(r))
 
 # 3. starts BESIDE on the wrong side (right), at the harvester's speed
 r = run(scenario(startX=-6.5, startZ=0, startSpeed=8, duration=90000)); show(r)
+# PIPE-030 beside on the wrong side: lets it pass, then the pipe side
 check("3 beside on the wrong side: never touches", r.minGap >= 0.5, res(r))
 check("3 ... stops and lets it pass, then comes up the pipe side", r.lastPipe < 2 and r.sideAtEnd > 0, res(r))
 
 # 4. a chase spot too close to the harvester (short pipe / bad sizes): keep-out floor holds
 r = run(scenario(startX=3.6, startZ=-30, sideOffset=3.0)); show(r)
+# PIPE-030 a chase spot too close: the keep-out holds
 check("4 chase spot inside touching distance: still never touches", r.minGap >= 0.3, res(r))
 
 # 5. harvester veers toward the truck's side (turn flag, 6 deg/s for 6 s): prediction pulls inward, keep-out holds
 r = run(scenario(startX=7.8, startZ=4, startSpeed=8, rate=lambda t: 6 if 20000 < t < 26000 else 0,
                  turn=lambda t: 20000 < t < 26000)); show(r)
+# PIPE-030 the harvester veers toward it: never touches
 check("5 veer toward the truck: never touches", r.minGap >= 0.3, res(r))
 
 # 6. truck drifting in (starts 0.6 m from the harvester's side): steers away
 r = run(scenario(startX=4.3, startZ=4, startSpeed=8, sideOffset=4.5)); show(r)
+# PIPE-030 starts too close: moves out to the keep-out lane
 check("6 starts too close beside it: moves out, never touches", r.minGap >= 0.2, res(r))
 check("6 ... and ends at least the keep-out lane out", abs(r.sideAtEnd) >= 4.2 - 0.3, res(r))
 
@@ -370,28 +376,33 @@ check("6 ... and ends at least the keep-out lane out", abs(r.sideAtEnd) >= 4.2 -
 uturn = lambda t: 10 if 15000 < t < 33000 else 0
 r = run(scenario(startX=7.8, startZ=4, startSpeed=8, speed=5, rate=uturn, turn=lambda t: 15000 < t < 34000,
                  duration=60000)); show(r)
+# PIPE-031 U-turn toward it: never reverses into the front
 check("7 U-turn toward it: no reversing step with any corner in front of the harvester", r.revInFront == 0, res(r))
 
 # 8. end of row, U-turn AWAY from the truck (outside of the turn)
 r = run(scenario(startX=7.8, startZ=4, startSpeed=8, speed=5, rate=lambda t: -10 if 15000 < t < 33000 else 0,
                  turn=lambda t: 15000 < t < 34000, duration=60000)); show(r)
+# PIPE-030 PIPE-031 U-turn away: never reverses into the front, never touches
 check("8 U-turn away: no reversing in front of it", r.revInFront == 0, res(r))
 check("8 never touches", r.minGap > 0, res(r))
 
 # 13. the photo: STANDING harvester ("needs to be unloaded"), truck comes up from behind at an angle on the pipe side
 for sx, sz, sh in ((3, -25, 20), (0, -22, 0), (10, -20, -25), (-4, -25, 30)):
     r = run(scenario(startX=sx, startZ=sz, startH=sh, startSpeed=10, speed=0, duration=40000)); show(r)
+    # PIPE-030 a standing harvester from several angles: never touches, ends at the pipe
     check("13 standing, from (%g, %g) at %g deg: never touches" % (sx, sz, sh), r.minGap >= 0.5, res(r))
     check("13 ... ends at the pipe (the 3 m at-the-pipe rule)", r.lastPipe < 3, res(r))
 
 # 9. pipe on the RIGHT side (mirror of 2)
 r = run(scenario(pipeSide=-1, startX=7.8, startZ=-30)); show(r)
+# PIPE-030 pipe on the right: under the pipe on the right
 check("9 pipe on the right, starts behind-left: ends under the pipe on the right", r.lastPipe < 2 and r.sideAtEnd < 0, res(r))
 check("9 never touches", r.minGap >= 0.5, res(r))
 
 # 10. long straight chase at 12 km/h with a slow lane change: stays under the pipe, never touches
 r = run(scenario(startX=7.8, startZ=4, startSpeed=12, speed=12, rate=lambda t: 3 if 20000 < t < 24000 else (-3 if 24000 < t < 28000 else 0),
                  duration=60000)); show(r)
+# PIPE-030 lane change: stays under the pipe
 check("10 lane change: under the pipe at the end", r.lastPipe < 2, res(r))
 check("10 never touches", r.minGap >= 0.5, res(r))
 
@@ -410,6 +421,7 @@ lua.execute("""
   G3 = #LOG
 """)
 g = lua.globals()
+# PIPE-031 in front of the harvester reversing stops and holds; behind it reverses
 check("11 in front of the harvester: driveReverse stops and holds", g.G1 == "stop", str(g.G1))
 check("11 behind it: driveReverse reverses", g.G2 == "rev", str(g.G2))
 
@@ -420,6 +432,7 @@ lua.execute("""
   W.truck.ad.specialDrivingModule:driveReverse(50, 10, 1, false)
   G4 = W.cmd.kind
 """)
+# PIPE-031 other modes reverse as before
 check("12 other modes: reverse as before", g.G4 == "rev", str(g.G4))
 
 # 14. SWEEP: both pipe sides x U-turn toward / away x radius 8..20 m x start beside / behind / behind on the wrong side.
@@ -446,6 +459,7 @@ print("     sweep: %d runs" % sweep["runs"])
 for k in ("contact", "revFront", "lost"):
     for line in sweep[k]:
         print("       %s: %s" % (k, line))
+# PIPE-030 PIPE-031 the sweep: no contact, never into the front, back under the pipe
 check("14 sweep: no contact in any run", not sweep["contact"], "%d of %d" % (len(sweep["contact"]), sweep["runs"]))
 check("14 sweep: never reverses into the front", not sweep["revFront"], "%d" % len(sweep["revFront"]))
 check("14 sweep: back under the pipe 90 s after every turn", not sweep["lost"], "%d" % len(sweep["lost"]))
@@ -462,6 +476,7 @@ for rig, T in RIGS.items():
                              startX=sx * pipe, startZ=sz, duration=60000, **T)); show(r)
             tag = "15 %s from %s, pipe %s" % (rig, start, "L" if pipe > 0 else "R")
             ahead = sum(1 for l in r.log.values() if "ahead of / facing" in l)
+            # PIPE-030 tractors hold at the forward pipe spot without a stop loop
             check(tag + ": holds at the forward pipe spot", r.lastPipe < 2 and r.sideAtEnd * pipe > 0, res(r))
             check(tag + ": no 'ahead of it' stop loop", ahead == 0, "%d stops" % ahead)
 
@@ -487,6 +502,7 @@ for deg in (180, 170, 150, 100, 60):
     tag = "16 line left from the previous row at %d deg" % deg
     rel = sum(1 for l in r.log.values() if "lane released" in l)
     head = sum(1 for l in r.log.values() if "pointing into" in l)
+    # PIPE-030 a stale chase line: no swerve, under the pipe, keeps its distance
     check(tag + ": no swerve (no lane release, no 'pointing into')", rel == 0 and head == 0,
           "%d releases, %d pointing-into" % (rel, head))
     check(tag + ": ends under the pipe, never closer than 0.5 m", r.lastPipe < 2 and r.minGap >= 0.5, res(r))

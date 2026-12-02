@@ -6,7 +6,7 @@
 	</title>
 	<description>
 		<en>
-<![CDATA[AutoDrive Overdrive: AutoDrive with undo and redo in the route editor (Ctrl+Z / Ctrl+Y), target sub folders and folder colours, waypoint dragging and a waypoint panel, a route check, a fleet overview, best price unloading, work times per vehicle, and combine unloaders that stay under the pipe and out of the harvester's way. All Overdrive settings are on their own tab in the settings window. Based on AutoDrive by the AutoDrive Team (MIT licence): https://github.com/DTM-Mods/FS25_AutoDrive
+<![CDATA[AutoDrive Overdrive: AutoDrive with undo and redo in the route editor (Ctrl+Z / Ctrl+Y), target sub folders and folder colors, waypoint dragging and a waypoint panel, a route check, a fleet overview, best price unloading, work times per vehicle, and combine unloaders that stay under the pipe and out of the harvester's way. All Overdrive settings are on their own tab in the settings window. Based on AutoDrive by the AutoDrive Team (MIT license): https://github.com/DTM-Mods/FS25_AutoDrive
 
 This mod can be used to create a network of routes for vehicles to drive autonomously. Once setup you can tell a tractor which is standing anywhere close to the network to drive to any point, such as the shop, field 1 or to a sell point.
 Changelog: Necessary adjustments for FS25, color adjustment, conversion of all graphics, new creation of the menus, corrections and optimization of all scripts and routines, adjustment HUD, complete information and release notes: https://github.com/Stephan-S/FS25_AutoDrive

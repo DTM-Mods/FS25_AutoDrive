@@ -611,7 +611,7 @@ function AutoDrive.readLocalSettingsFromXML()
     end
 end
 
---- Overdrive: a HUD colour saved at its default from before the new look was never changed by the player
+--- Overdrive: a HUD color saved at its default from before the new look was never changed by the player
 function AutoDrive.isPreviousHudColor(colorKey, r, g, b, a)
     local previous = AutoDrive.previousHudColors[colorKey]
     if previous == nil or r == nil or g == nil or b == nil then

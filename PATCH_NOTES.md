@@ -35,20 +35,20 @@ Newest first. "Untested" means it has not been tried in the game yet.
   holding on the wrong side beside a stationary or reversing harvester for over 3 seconds, it actively drives
   round the harvester instead of waiting indefinitely.
 
-## 3.0.1.4-od.89 (2026-11-30, PropaineX): three side strips, pipe side from the joint, tip at 10 m, choppers favour left
+## 3.0.1.4-od.89 (2026-11-30, PropaineX): three side strips, pipe side from the joint, tip at 10 m, choppers favor left
 *Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 ead844db...6d66; od.88 archived 20261130-082547).*
 
 - New: AutoDrive splits each harvester into three strips: the harvester's width plus 1 m on each side, cut
-  into three equal parts (left, centre, right). A 4 m harvester gives three 2 m strips. Every left / right /
-  centre decision now uses them: the pipe side, which side the truck is on (two places), and when a truck
+  into three equal parts (left, center, right). A 4 m harvester gives three 2 m strips. Every left / right /
+  center decision now uses them: the pipe side, which side the truck is on (two places), and when a truck
   crossing behind the harvester counts as out in the pipe lane (the old 1 m border, now the strips' outer edge).
 - Changed: a combine, beet or potato harvester's pipe side comes from the pipe's JOINT, not its tip. Joint in
-  the left or right strip: that side. Joint in the centre strip: the side the pipe unfolds to (read from the
+  the left or right strip: that side. Joint in the center strip: the side the pipe unfolds to (read from the
   pipe's unloading position in the game's pipe data). The side is known even with the pipe still folded,
   and a swinging pipe can't change it. If neither works, it learns from the unfolded outlet as before.
 - Changed: the truck aims beside the joint until it is within 10 m (was 20 m) and the pipe is fully out,
   then locks on to the tip.
-- Changed: forage harvesters favour the left side (harvesting from the middle of lands keeps crop and
+- Changed: forage harvesters favor the left side (harvesting from the middle of lands keeps crop and
   windrows on the right). Right only when left is blocked or not reachable. Replaces od.87's "side with the
   most open field".
 
@@ -87,10 +87,10 @@ Newest first. "Untested" means it has not been tried in the game yet.
 
 - Identify a bunker harvester's pipe side from the deployed outlet in its direction of travel. Keep that
   measurement while the pipe folds; ignore an outlet within the harvester's half-width plus 0.25 m.
-- Judge the truck's side in that same frame, regardless of which way the truck faces. Its centre inside
-  the harvester's half-width plus 0.25 m counts as centre/crossing rather than confidently left or right.
+- Judge the truck's side in that same frame, regardless of which way the truck faces. Its center inside
+  the harvester's half-width plus 0.25 m counts as center/crossing rather than confidently left or right.
 - A temporary rear-follow target no longer defines the physical pipe side or the wrong-side stop check.
-- Rear waiting targets use the pipe side when clear, or the centre when blocked or unknown. They no longer
+- Rear waiting targets use the pipe side when clear, or the center when blocked or unknown. They no longer
   choose the opposite side just because it is free. An unknown side cannot become a side-approach target.
 - Until a deployed outlet has established the side, the pipe chase waits instead of guessing. It still
   moves aside if that wait would obstruct the harvester's front strip. First-use automatic pipe opening
@@ -149,7 +149,7 @@ Newest first. "Untested" means it has not been tried in the game yet.
   (lane released, end of row, let it pass, pointing into, backing up, harvester finished ...) no longer go to
   log.txt, along with their log-once flags. AutoDrive's own log lines and the error and warning messages players see
   (also written to the log) stay.
-- Tests: the checks that only looked for those log lines were removed; the behaviour checks stay.
+- Tests: the checks that only looked for those log lines were removed; the behavior checks stay.
 
 ## 3.0.1.4-od.74 (2026-11-20, PropaineX): only the back curtains are forced
 *Untested in the game.*
@@ -176,7 +176,7 @@ Newest first. "Untested" means it has not been tried in the game yet.
 *Untested in the game; unloader simulator: sweep 14 now has no contact (od.64 to od.71: 2 of 60).*
 
 - **Catching up behind the tail:** od.64 let a truck that had crossed to the pipe side catch up again, so it pulls up
-  alongside. But "crossed" counted from the harvester's centre line: a truck still behind the tail, inside the
+  alongside. But "crossed" counted from the harvester's center line: a truck still behind the tail, inside the
   harvester's width, sped up too, and when the harvester turned away its tail swung into the truck (sweep 14: start
   behind on the wrong side, 8 deg/s turn away, gap -1.25 m). The crossing speed limit now holds until the truck is
   1 m out beyond the harvester's side (LANE_CROSS_CLEAR); from there it catches up as in od.64.
@@ -399,7 +399,7 @@ With the harvester standing, grain in its tank and nothing falling into the trai
 - Inside of a turn: "too tight for a semi" now counts the truck's own radius (the harvester's minus how far inside it
   is), so it backs off in time instead of folding the trailer; the back-off ends as soon as the harvester has come round.
 - Fixed: the maximum speed given to the chase (e.g. "ease off when ahead of the pipe", 3.9.1.4) was overridden by the
-  catch-up maths and never applied.
+  catch-up math and never applied.
 - Logged: "steering away", "trailer close to ..., dropping back", "pointing into ..., stopping", "on the wrong side
   ..., stopping to let it pass", "lining up on its pipe side", "reversing would put it in front of ..., stopping until
   it has passed", "turns away, its tail swings at us: pulling ahead", "ahead of / facing ..., stopping to let it pass".
@@ -598,8 +598,8 @@ With the harvester standing, grain in its tank and nothing falling into the trai
   now only counts until the combine first drives off; after that it has to really be within 3 m of the pipe.
 - Forage harvesters: unchanged.
 
-- While chasing, the unloader used to stop and wait (or back away, for a Courseplay manoeuvre) the moment the combine
-  was flagged as turning: any Courseplay manoeuvre, the game's AI turning, or the combine getting within 20 m of the
+- While chasing, the unloader used to stop and wait (or back away, for a Courseplay maneuver) the moment the combine
+  was flagged as turning: any Courseplay maneuver, the game's AI turning, or the combine getting within 20 m of the
   field edge. A small veer stopped it the same as a headland turn.
 - Now it notes which way the combine was pointing when that flag came on and keeps chasing. Only once the combine has
   swung more than 47 degrees from that heading does it count as a turn and use the old turn handling (stop and wait,
@@ -728,11 +728,11 @@ When it does move, its new spot no longer has to keep away from crop or from the
 *Untested.*
 
 - Under the pipe the unloader now drives at exactly the combine's speed, no faster. "Under the pipe" means within
-  1 m of its place. Further back it still catches up: the combine's speed plus 1 km/h, plus 3 km/h for every metre
+  1 m of its place. Further back it still catches up: the combine's speed plus 1 km/h, plus 3 km/h for every meter
   beyond that 1 m.
 - When it has driven up to a combine that is standing still, and the combine drives off, the unloader now starts
   following it after half a second. It used to stand still for 4 seconds first, so the combine was already several
-  metres away.
+  meters away.
 - In that moment it now always follows. It used to give up and go back to waiting if its tractor or trailer was near
   standing crop.
 - If a combine set to Active unloading is emptied while standing still, and the unloader still has room, it now
@@ -744,8 +744,8 @@ When it does move, its new spot no longer has to keep away from crop or from the
 *Untested.*
 
 - When the unloader chases a combine that unloads on the move, it now pushes harder to get back under the pipe.
-  It aims for the combine's speed plus 1 km/h, plus 3 km/h for every metre it is short of its place (it used to be
-  only 1.4 to 2 km/h per metre, so it crept up slowly and the combine kept getting away from it).
+  It aims for the combine's speed plus 1 km/h, plus 3 km/h for every meter it is short of its place (it used to be
+  only 1.4 to 2 km/h per meter, so it crept up slowly and the combine kept getting away from it).
   For example, 3 m short: combine + 10 km/h (was combine + 4 km/h).
 - If it gets ahead of its place, it now drops below the combine's speed and slides back, instead of overshooting.
 - Your Field speed setting is still its top speed.

@@ -59,13 +59,19 @@ cases = [
     (6, 20, 18, 7, "START"),            # slept over the night: stop at 20, start at 6, start comes later
     (6, 20, 4, 21, "STOP"),             # skipped the whole day: stop comes later
     (22, 5, 21, 22, "START"), (22, 5, 4, 5, "STOP"),  # night shift over midnight
+    (0, 20, 23, 0, "START"), (22, 0, 23, 0, "STOP"),  # midnight is an hour like the others
     (None, 20, 19, 20, "STOP"), (6, None, 5, 6, "START"), (None, None, 5, 6, None),
 ]
 for start, stop, last, hour, expected in cases:
     lua = lambda v: "nil" if v is None else str(v)
     got = s.eval("ADWorkSchedule.getAction(%s, %s, %s, %s)" % (lua(start), lua(stop), lua(last), lua(hour)))
     want = None if expected is None else s.eval("ADWorkSchedule." + expected)
+    # SCHED-001 SCHED-002 13 hour cases: crossings, time skips, night shift, one hour only, first check, no hours
     assert got == want, (start, stop, last, hour, got, expected)
+
+# SCHED-001 SET-013 hour 0 (midnight) is an hour, -1 is off
+assert s.eval("ADWorkSchedule.getHourSetting('scheduleStart', makeVehicle('M', 1, {scheduleStart = 0}))") == 0
+assert s.eval("ADWorkSchedule.getHourSetting('scheduleStart', makeVehicle('O', 1, {scheduleStart = -1}))") is None
 
 # --- schedule: the server loop starts and stops vehicles once per crossing
 s.execute("""
@@ -79,19 +85,28 @@ s.execute("""
     function tick(hour) g_currentMission.environment.dayTime = hour * 3600000; ADWorkSchedule:update(1000) end
     tick(5.5); tick(5.9); tick(6.1); tick(6.5)
 """)
+# SCHED-010 started once at the start hour
 assert list(s.eval("STARTSTOP").values()) == ["Truck", "Tractor"], list(s.eval("STARTSTOP").values())
+# SCHED-010 vehicles without hours are left alone
 assert s.eval("TRUCK.ad.stateModule.active and TRACTOR.ad.stateModule.active and not IDLE.ad.stateModule.active")
 s.execute("tick(19.9); tick(20.0)")
 # pickup & deliver finishes its round (flag), the tractor stops right away
+# SCHED-011 pickup and deliver finishes its round
 assert s.eval("TRUCK.ad.stateModule.active and ADWorkSchedule.isStopRequested(TRUCK)")
+# SCHED-011 other modes stop right away
 assert s.eval("not TRACTOR.ad.stateModule.active")
+# SCHED-010 SCHED-011 each started and stopped once
 assert list(s.eval("STARTSTOP").values()) == ["Truck", "Tractor", "Tractor"]
 # the truck parks (its job ends), the flag is cleared
 s.execute("TRUCK.ad.stateModule.active = false; tick(20.5)")
+# SCHED-012 the flag is cleared once it stopped
 assert not s.eval("ADWorkSchedule.isStopRequested(TRUCK)")
+# SCHED-013 the work times text
 assert s.eval("ADWorkSchedule.getText(TRUCK)") == "06:00 - 20:00"
+# SCHED-013 no hours, no text
 assert s.eval("ADWorkSchedule.getText(IDLE)") is None
 texts = list(s.eval("MESSAGES").values())
+# SCHED-011 the finishing message
 assert texts[2] == "$l10n_AD_Driver_of; Truck $l10n_AD_schedule_finishing;", texts
 
 # --- network for the fleet rows and the route check screen (best price has its own test, test_bestprice.py)
@@ -114,10 +129,14 @@ s.execute("""
     ROWS = ADFleetGui.getRows()
 """)
 rows = [s.eval("ROWS[%d].text" % i) for i in range(1, s.eval("#ROWS") + 1)]
+# FLEET-001 vehicles of other farms are left out
 assert len(rows) == 3, rows  # other farm left out
 # by name, not by state: the selected row must stay on its vehicle when the list refreshes
+# FLEET-001 sorted by name
 assert rows[0].startswith("Idle") and rows[1].startswith("Tractor"), rows
+# FLEET-002 the row text
 assert rows[2].startswith("Truck  |  mode2  |  Field > Silo A  |  load 75%  |  fuel 42%  |  06:00 - 20:00  |  driving to Silo A"), rows[2]
+# FLEET-003 stopped with the newest problem and its icon
 assert rows[1].endswith("stopped: is stuck") and s.eval("ROWS[2].icon") == "ad_gui.error_icon", rows[1]
 
 # --- route check screen: open runs the check, rows show distance, show sets the highlight
@@ -131,9 +150,12 @@ s.execute("""
     VEHICLE = {components = {{node = 1}}}
     ADRouteCheck:open(VEHICLE)
 """)
+# CHECK-020 opening runs the check
 assert s.eval("OPENED") and s.eval("ADRouteCheck.total") == 3  # 3 loose waypoints
+# CHECK-020 the row text with the distance
 assert s.eval("ADRouteCheck:getRowText(ADRouteCheck.problems[1])") == "Loose waypoint without any connection  (0 m)"
 s.execute("ADRouteCheck:show(ADRouteCheck.problems[3], VEHICLE)")
+# CHECK-020 Show says how far away
 assert "500 m away" in list(s.eval("MESSAGES").values())[-1], list(s.eval("MESSAGES").values())[-1]
 s.execute("""
     DRAWN = 0
@@ -142,8 +164,10 @@ s.execute("""
     AutoDrive.drawDistance = 200
     ADRouteCheck:draw(VEHICLE)
 """)
+# CHECK-020 sphere, beacon, pointer line and arrow
 assert s.eval("DRAWN") == 13  # sphere + beacon + pointer line + arrow
 s.execute("g_time = g_time + ADRouteCheck.SHOW_DURATION + 1; ADRouteCheck:draw(VEHICLE)")
+# CHECK-020 the mark goes after 2 minutes
 assert s.eval("ADRouteCheck.shown") is None
 # --- HUD header: a wrapped header text can be grabbed on all its lines
 s.execute(t.read(os.path.join(t.MOD, "scripts", "Hud", "GenericHudElement.lua")))
@@ -152,9 +176,12 @@ s.execute("""
     HEADER = setmetatable({name = "header", layer = 1, position = {x = 0.5, y = 0.8}, size = {width = 0.2, height = 0.02}}, {__index = ADHudIcon})
     ICON = setmetatable({name = "background", layer = 1, position = {x = 0.5, y = 0.8}, size = {width = 0.2, height = 0.02}, extraHeight = 0.05}, {__index = ADHudIcon})
 """)
+# HUD-006 the header's grab area
 assert s.eval("HEADER:hit(0.6, 0.81, 0)") and not s.eval("HEADER:hit(0.6, 0.835, 0)")
 s.execute("HEADER.extraHeight = 0.025")  # second line of text
+# HUD-006 grows with a wrapped header
 assert s.eval("HEADER:hit(0.6, 0.835, 0)") and not s.eval("HEADER:hit(0.6, 0.85, 0)")
+# HUD-006 only the header grows
 assert not s.eval("ICON:hit(0.6, 0.835, 0)")  # only the header grows
 
 # --- fleet overview key on foot: registered for the player, not again in a vehicle
@@ -170,8 +197,10 @@ s.execute("""
 """)
 s.execute(t.read(os.path.join(t.MOD, "scripts", "Gui", "FleetGUI.lua")))
 s.execute("PlayerInputComponent:registerGlobalPlayerActionEvents('VEHICLE')")
+# FLEET-007 not registered again in a vehicle
 assert s.eval("#REGISTERED") == 0
 s.execute("PlayerInputComponent:registerGlobalPlayerActionEvents('PLAYER'); REGISTERED[1][2]()")
+# FLEET-007 registered on foot, opens the list
 assert s.eval("REGISTERED[1][1]") == "ADFleet" and s.eval("FLEET_OPENED") == 1
 
 print("OK: schedule (13 hour cases, start/stop/finish round), fleet rows, route check screen, header grab area, fleet key on foot")

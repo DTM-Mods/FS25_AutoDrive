@@ -50,7 +50,7 @@ function FollowCombineTask:getSides()
     local c = self.combine
     local vx, vy, vz = getWorldTranslation(self.vehicle.components[1].node)
     local tx, _, tz = AutoDrive.worldToLocal(c, vx, vy, vz, c.ad.ADRootNode)
-    -- od.89: left / right / centre by the three strips (AutoDrive.getHarvesterStrip); centre strip = centre/crossing.
+    -- od.89: left / right / center by the three strips (AutoDrive.getHarvesterStrip); center strip = center/crossing.
     -- Heading of the truck is irrelevant.
     local side = AutoDrive.getHarvesterStrip ~= nil and AutoDrive.getHarvesterStrip(c, tx)
         or (math.abs(tx) > AutoDrive.getHarvesterHalfSize(c) + 0.25 and AutoDrive.sign(tx) or 0)
@@ -316,7 +316,7 @@ function FollowCombineTask:update(dt)
 
         -- PropaineX edit (3.2.1.4): not the "over 90 % and closer than 25 m -> reverse" part with Active unloading on
         -- (3.2.0.4 only skipped it for a standing call; a moving combine over 90 % still made it back away)
-        -- PropaineX edit (3.7.0.4): a turn only counts past TURN_ANGLE (see isRealTurn); was any CP manoeuvre / turn flag
+        -- PropaineX edit (3.7.0.4): a turn only counts past TURN_ANGLE (see isRealTurn); was any CP maneuver / turn flag
         local realTurn = self:isRealTurn(AutoDrive.combineIsTurning(self.combine))
         if self.combine.ad.isHarvester and ((not self.activeUnloading and self.combineFillPercent > 90 and AutoDrive.getDistanceBetween(self.vehicle, self.combine) < self.MIN_COMBINE_DISTANCE) -- if to close -> reverse
             or (realTurn and AutoDrive:getIsCPTurning(self.combine)))
@@ -673,7 +673,7 @@ function FollowCombineTask:updateStates(dt)
         local side, pipeSide, tx, tz = self:getSides()
         if side ~= self.reportedTruckSide or pipeSide ~= self.reportedPipeSide
             or self.chaseSide ~= self.reportedChaseSide then
-            self:diag("side check: truck %d, pipe %d, local x %.1f z %.1f, chase %s (left=1 right=-1 centre/unknown=0)",
+            self:diag("side check: truck %d, pipe %d, local x %.1f z %.1f, chase %s (left=1 right=-1 center/unknown=0)",
                 side, pipeSide, tx, tz, tostring(self.chaseSide))
             self.reportedTruckSide, self.reportedPipeSide, self.reportedChaseSide = side, pipeSide, self.chaseSide
         end
@@ -841,7 +841,7 @@ function FollowCombineTask:followChasePoint(dt)
     end
 end
 
--- PropaineX edit (3.7.0.4): a "turn" (CP manoeuvre, AI turn or near the field edge) only counts once the combine has
+-- PropaineX edit (3.7.0.4): a "turn" (CP maneuver, AI turn or near the field edge) only counts once the combine has
 -- swung more than TURN_ANGLE from where it pointed when the turn flag came on; a small veer is chased through.
 FollowCombineTask.TURN_ANGLE = 47
 
@@ -1282,7 +1282,7 @@ function FollowCombineTask:updatePipeLock(dt)
     -- where the pipe will be in LEAD_TIME (the combine's speed and turn rate), so it doesn't lag behind every swing
     self.startedChasing = true
     local combineSpeed = self.combine.lastSpeedReal * 3600
-    -- PropaineX edit (3.9.0.4): farther than PIPE_LOCK_RANGE from the combine: no pipe maths, just drive to it (field
+    -- PropaineX edit (3.9.0.4): farther than PIPE_LOCK_RANGE from the combine: no pipe math, just drive to it (field
     -- speed limit setting); the prediction starts fresh once inside the range
     if AutoDrive.getDistanceBetween(self.vehicle, self.combine) > FollowCombineTask.PIPE_LOCK_RANGE then
         self.lastCombineFwd = nil
@@ -1290,9 +1290,9 @@ function FollowCombineTask:updatePipeLock(dt)
         sdm:driveToPoint(dt, self.chasePos, combineSpeed, false, 1, FollowCombineTask.FLAT_OUT, true)
         return
     end
-    -- inside the range too: only the field speed limit setting caps it; near the pipe the catch-up maths slows it
+    -- inside the range too: only the field speed limit setting caps it; near the pipe the catch-up math slows it
     -- speed from the spot under the pipe; steering at a point LOOK_AHEAD m further along the combine's line (a spot right
-    -- beside the truck can't be steered onto by a semi, it stayed metres off after every lane change)
+    -- beside the truck can't be steered onto by a semi, it stayed meters off after every lane change)
     -- PropaineX edit (3.9.1.4): INSIDE of a turn tighter than a semi can follow (combine turning toward our side): back
     -- straight up until the gap to the combine is BACK_OFF_GAP, then forward at once (user: the only chase reverse)
     self:updateTurnRate(dt) -- PropaineX edit (od.56)
@@ -1425,7 +1425,7 @@ function FollowCombineTask:updatePipeLock(dt)
     local k = math.min(1, dt / FollowCombineTask.LINE_SMOOTH)
     -- PropaineX edit (od.69): the line is only smoothed here, so after a waiting / lining-up spell (end of row, the
     -- harvester turned round) it still held the PREVIOUS row's heading: exactly reversed it never comes round (the
-    -- normalised blend of opposite vectors stays opposite), nearly reversed it swings slowly through sideways. The
+    -- normalized blend of opposite vectors stays opposite), nearly reversed it swings slowly through sideways. The
     -- steer point then lay 14 m behind the pipe spot or far out to the side, the truck drove past it and swerved
     -- ("pointing into", "lane released 3.0 m" every 4-5 s; od.68 recorder, 2026-11-18). More than LINE_SNAP_ANGLE off
     -- the real heading = take the real heading at once.
@@ -1462,7 +1462,7 @@ function FollowCombineTask:updatePipeLock(dt)
         and inside > -FollowCombineTask.SWING_WATCH and self:isParallel()
     if swingAway then
         -- it turns AWAY from us while we are beside it: its tail swings out at us faster than it drives on, so pull
-        -- ahead out of the swing at once, wheels straight along our heading (catch-up maths works from followSpeed)
+        -- ahead out of the swing at once, wheels straight along our heading (catch-up math works from followSpeed)
         followSpeed = combineSpeed + FollowCombineTask.SWING_ESCAPE
         local hx, _, hz = AutoDrive.localDirectionToWorld(self.vehicle, 0, 0, 1)
         steer = {x = vx + hx * 25, y = vy, z = vz + hz * 25}
@@ -1520,11 +1520,11 @@ function FollowCombineTask:cabHeadsIntoHarvester()
 end
 
 -- PropaineX edit (od.56): KEEP-OUT GAP. Our "lane" beside the harvester is the harvester's half width + our half width +
--- KEEP_OUT_GAP out from its centre line, never further out than the spot under the pipe (so the trailer stays under
+-- KEEP_OUT_GAP out from its center line, never further out than the spot under the pipe (so the trailer stays under
 -- it). No point the truck drives or steers at may lie closer in than that lane, within the harvester's length
 -- (+ KEEP_OUT_LENGTH): such a point is moved straight out sideways, to the side the truck is on. A truck or trailer
 -- already more than DRIFT_IN m inside its lane beside the harvester: the steer point goes STEER_AWAY m further out, so it
--- steers away. Result: the steering can never close in on the harvester, whatever the chase maths says.
+-- steers away. Result: the steering can never close in on the harvester, whatever the chase math says.
 FollowCombineTask.KEEP_OUT_GAP = 1.0    -- m between the truck's side and the harvester's side
 FollowCombineTask.KEEP_OUT_MIN = 0.4    -- m: the lane is never closer than this, even for a short pipe
 -- PropaineX edit (od.59): on the PIPE side the strip is thin, so a truck gets in under the pipe instead of turning away
@@ -1541,7 +1541,7 @@ FollowCombineTask.LANE_BEHIND = 4       -- m: lane approach lines up this far be
 FollowCombineTask.LANE_TOLERANCE = 1.5  -- m sideways off the pipe lane that still counts as in it
 FollowCombineTask.LANE_MIN_AHEAD = 6    -- m: the lane steer point is never closer ahead than this (full lock swings it in)
 FollowCombineTask.LANE_RELEASE = 3      -- m off the lane before a lined-up truck lines up again (od.66)
-FollowCombineTask.LANE_CROSS_ZONE = 30  -- m behind the tail (truck centre): crossing to the pipe lane here = no catch-up (od.63)
+FollowCombineTask.LANE_CROSS_ZONE = 30  -- m behind the tail (truck center): crossing to the pipe lane here = no catch-up (od.63)
 FollowCombineTask.CAB_AHEAD_MARGIN = 3  -- m past the pipe spot before "cab ahead of the harvester" stops it (od.63)
 FollowCombineTask.LANE_CROSS_MIN = 4   -- km/h: crossing speed floor, so it still crosses behind a slow / standing harvester (od.63)
 -- od.89: LANE_CROSS_CLEAR replaced by the strips' outer edge (AutoDrive.getHarvesterStripEdges: half width + STRIP_BORDER 1 m)
@@ -1603,7 +1603,7 @@ function FollowCombineTask:getKeepOutGap(side)
     return FollowCombineTask.KEEP_OUT_GAP
 end
 
--- lane distance from the harvester's centre line
+-- lane distance from the harvester's center line
 function FollowCombineTask:getKeepOutLane(side)
     local c = self.combine
     local halfW = AutoDrive.getHarvesterHalfSize(c)
@@ -1620,7 +1620,7 @@ end
 
 -- how far (m) the closest corner of the truck or a trailer is inside the keep-out strip (harvester's side +
 -- KEEP_OUT_GAP) on the given side, among corners level with the harvester (front to back, + KEEP_OUT_LENGTH); <= 0 is
--- clear, nil when no corner is level with it. Corners, not centres: a trailer at an angle (or the harvester's tail
+-- clear, nil when no corner is level with it. Corners, not centers: a trailer at an angle (or the harvester's tail
 -- swinging in a turn) touches with a corner first.
 function FollowCombineTask:getKeepOutIntrusion(side)
     local c = self.combine

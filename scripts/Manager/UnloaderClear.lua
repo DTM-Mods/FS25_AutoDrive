@@ -632,7 +632,7 @@ function ADUnloaderClear.reverseIntoFront(vehicle, holding)
             local hw, hl = (unit.size.width or 0) / 2, (unit.size.length or 0) / 2
             for _, c in ipairs({{-hw, hl}, {hw, hl}, {-hw, -hl}, {hw, -hl}}) do
                 local look = holding and ADUnloaderClear.RELEASE_LOOK or ADUnloaderClear.REVERSE_LOOK
-                for back = 0, look do -- every metre: a coarser step could jump over the area's edge
+                for back = 0, look do -- every meter: a coarser step could jump over the area's edge
                     local x, _, z = localToWorld(node, c[1], 0, c[2] - back)
                     if ADUnloaderClear.isInFront(combine, x, z) then
                         return true, combine

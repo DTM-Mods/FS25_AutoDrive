@@ -1,0 +1,52 @@
+# Catching up with the combine (CATCH)
+How a combine unloader gets to a harvester's pipe: why it waits, when it gives up planning for a while, how it
+finds a way that never cuts through the crop, the longer run-up to the pipe, and the front-strip check that keeps it
+out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTask.lua`,
+`scripts/Modules/PathFinderModule.lua`, `scripts/Manager/UnloaderClear.lua` (approach check).
+
+## Why it waits
+- **CATCH-001** While catching up, the HUD says why it plans (again) instead of one catch-all text: starting, no path
+  found, the combine moved on (more than 85 m), not lined up with the combine, the spot behind the combine is off the
+  combine's field, the combine is almost full, paused; for the new paths the count of the 8 allowed is shown
+  (`(2/8)`), while waiting behind the combine the count of its 20 tries (`(1/20)`). Every reason has an English text
+  and the old catch-all text is gone.
+- **CATCH-002** Every new path is written to the log with the vehicle, the combine, the reason and the count.
+- **CATCH-003** After 8 new paths in a row without getting lined up, the unloader stands still for 30 seconds, says
+  once why (the last reason, the tries) and which two settings to check (Restrict to field, Follow only on field),
+  and shows a countdown; then it plans again. The count is kept on the vehicle across catch-up tasks and starts
+  again once it is lined up. The texts exist in every language.
+
+## Never through the crop
+- **CATCH-010** Driving up to a combine's pipe with Avoid Fruit on, the path finder first searches with three times
+  the step budget (also when it started small close to the combine, or with a longer path finder time), then may
+  leave the field border (fallbacks 1 and 2; the new path finder only 1), but never gives up avoiding fruit
+  (fallback 3); without a path it reports that there is no way around the crop. Without Restrict to field only the
+  bigger search is done; with Avoid Fruit off it is not reported as crop.
+- **CATCH-011** Chasing the combine uses no fallbacks, and paths that do not go to a pipe (e.g. to the network) are
+  unchanged, fallback 3 included; the bigger search counts as one path finder state in the HUD; a new start clears
+  the bigger search and the crop flag.
+- **CATCH-012** With no way around the crop the catching unloader stands still with `No way around the crop to the
+  combine` for 5 seconds (at a standing combine for the path finder's 10 seconds), plans again, writes it to the log
+  once, does not count it as a new path and not as stuck; after 10 seconds without a way to the combine the search is
+  stopped once and the unloader hands the job on or moves aside. The text exists in every language.
+
+## Run-up to the pipe
+- **CATCH-020** The straight run-up a combine unloader gets after its last turn before a combine's pipe is 1.5 times
+  AutoDrive's: (half the combine's length + 0.765 x the tractor-and-trailer length) x 1.5, at least 1.5 x the path
+  finder's target distance; for choppers with a fixed pipe 1.5 combine lengths; auto-aiming choppers and chasing
+  straight behind a combine get no run-up.
+
+## Front strip on the way
+- **CATCH-030** On the way to the pipe the unloader is in danger when any of its units' footprints is in the strip in
+  front of the harvester, or when the next stretch of its route (at least 15 m, more at higher speed to allow for
+  braking) crosses the strip, also between two waypoints outside it; only the waypoints still ahead count, and the
+  strip turns with the harvester.
+- **CATCH-031** A danger is checked before driving, path planning, waiting to plan, reversing and the hand-over to
+  the direct chase: the approach is canceled, the unloader lets go of the harvester and a move-aside task starts
+  with the harvester's collisions on and no blind straight fallback; after moving clear it waits for a new call.
+- **CATCH-032** Without a safe spot to move to, it brakes and searches again, and does not drive on along the old
+  route; a safe approach still hands over to the chase directly.
+- **CATCH-033** While catching up, the harvester is never excluded from the collision check.
+- **CATCH-034** Only the server starts a move aside; a move without a destination, or whose route can not be found,
+  never drives blindly straight ahead.
+- **CATCH-035** Aborting the catch-up while it plans cancels the running path finder.

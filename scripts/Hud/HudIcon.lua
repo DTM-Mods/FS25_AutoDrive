@@ -53,7 +53,7 @@ function ADHudIcon:onDraw(vehicle, uiScale)
     end
 end
 
--- Overdrive: the HUD's panel (ADHudStyle): rounded, with a shadow and the header colour as the line along the top;
+-- Overdrive: the HUD's panel (ADHudStyle): rounded, with a shadow and the header color as the line along the top;
 -- it grows upwards with the header text's extra lines
 function ADHudIcon:onDrawPanel(uiScale)
     local header = AutoDrive.Hud ~= nil and AutoDrive.Hud.headerElement or nil
@@ -63,7 +63,7 @@ function ADHudIcon:onDrawPanel(uiScale)
 end
 
 -- Overdrive: a title bar like CourseCorrect's: "AutoDrive Overdrive" large and bold at the top, below it the details
--- (version, mode, time, tooltip, task) in grey, wrapped over more lines when long: the bar then grows upwards and the
+-- (version, mode, time, tooltip, task) in gray, wrapped over more lines when long: the bar then grows upwards and the
 -- header buttons move up with the title. The editor tips (extended header) below them.
 function ADHudIcon:onDrawHeader(vehicle, uiScale)
     local hud = AutoDrive.Hud

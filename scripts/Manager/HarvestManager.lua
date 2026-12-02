@@ -113,7 +113,7 @@ end
 -- PropaineX edit (od.54): a harvester's helper (game helper or Courseplay) FINISHED its job by itself: its unloaders
 -- switch AutoDrive off so they stop costing helper wages. Only the 'finished job' message counts (both raise
 -- AIMessageSuccessFinishedJob through AISystem:stopJob -> MessageType.AI_JOB_STOPPED); the player stopping it, out of
--- fuel, broken, ... keep the old behaviour. Unloaders on the same pins (first marker) belong to it; while another
+-- fuel, broken, ... keep the old behavior. Unloaders on the same pins (first marker) belong to it; while another
 -- harvester on those pins still works they keep going. One with grain on board unloads first, then switches off.
 function ADHarvestManager:subscribeJobStopped()
     if self.jobStoppedSubscribed or g_messageCenter == nil or MessageType == nil or MessageType.AI_JOB_STOPPED == nil then

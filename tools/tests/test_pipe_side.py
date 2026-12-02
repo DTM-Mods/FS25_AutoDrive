@@ -43,31 +43,45 @@ cases = 0
 for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
     for side in (1, -1):
         lua.execute(f"fixture({heading},{side})")
+        # PIPE-001 the physical side in the travel frame, not the stale cache
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
+        # PIPE-001 not the rear waypoint
         assert lua.eval("F:getPipeSide()") == side  # rear waypoint is on opposite side
         lua.execute(f"V.components={{{{node=world(C,{-side*8},-20)}}}}; V.h=C.h+math.pi")
         truck_side, pipe_side, x, z = lua.eval("F:getSides()")
+        # PIPE-003 the truck's side and the pipe side
         assert truck_side == -side and pipe_side == side and abs(z + 20) < 1e-9
+        # PIPE-004 waiting behind, offset to the pipe side
         assert abs(lua.eval("MODE:getRearChaseOffsetX(false,false)") - side * 4.5) < 1e-9
         lua.execute("C.spec_pipe.currentState=0; C.tip=world(C,0.1,1); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
+        # PIPE-001 folding keeps the side
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
         lua.execute("C.out=false; C.spec_pipe.currentState=1")
+        # PIPE-001 folded keeps the side
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
         cases += 1
 
 lua.execute("fixture(0,1)")
+# PIPE-004 pipe lane blocked: behind the center
 assert lua.eval("MODE:getRearChaseOffsetX(true,false)") == 0
 lua.execute("fixture(0,-1)")
+# PIPE-004 pipe lane blocked on the right
 assert lua.eval("MODE:getRearChaseOffsetX(false,true)") == 0
 lua.execute("fixture(0,1); C.spec_pipe.currentState=0")
+# PIPE-002 unknown side: none
 assert lua.eval("AutoDrive.getPipeSide(C)") == 0
+# PIPE-002 no side for the task either
 assert lua.eval("F:getPipeSide()") is None
+# PIPE-004 unknown side: behind the center
 assert lua.eval("MODE:getRearChaseOffsetX(false,false)") == 0
 lua.execute("C.spec_pipe.currentState=2; C.tip.x=C.x+0.1")
+# PIPE-002 no side learned from the center line
 assert lua.eval("AutoDrive.getPipeSide(C)") == 0  # don't learn a centreline sign
 lua.execute("fixture(0,1); V.components={{node=world(C,0.1,-20)}}")
+# PIPE-003 in the center strip: neither side
 assert lua.eval("F:getSides()")[0] == 0
 lua.execute("V.components[1].node=world(C,-0.1,-20)")
+# PIPE-003 on the other side of the center line too
 assert lua.eval("F:getSides()")[0] == 0
 
 # Exercise the real chase-target selector, including its standing/planning
@@ -86,6 +100,7 @@ MODE.getPipeSlopeCorrection=function() return 0 end
 MODE.getAngleToChasePos=function() return 0 end
 MODE.isUnloaderOnCorrectSide=function() return true end
 local target,side=MODE:getPipeChasePosition(true)
+-- PIPE-004 a standing harvester with a folded pipe: behind its center while planning
 assert(side==AutoDrive.CHASEPOS_REAR and target.x==C.x)
 """)
 
@@ -99,18 +114,26 @@ V.ad.specialDrivingModule={stopVehicle=function() STOPS=STOPS+1 end,update=funct
 ADUnloaderClear={clearApproach=function() CLEARS=CLEARS+1; return UNSAFE end}
 F.updatePipeRun=function() error('unknown side must not drive') end
 F:updatePipeLock(100)
+-- PIPE-005 unknown side: stops, the front check still first
 assert(STOPS==1 and CLEARS==1)
 UNSAFE=true; F:updatePipeLock(100)
+-- PIPE-005 an unsafe front: the clearance takes over, no stop here
 assert(STOPS==1 and CLEARS==2)
 """)
 # od.89: three strips (box 4 m + 1 m each side = 6 m -> 2 m each; centre strip |x| <= 1 m)
 lua.execute("fixture(0,1)")
+# PIPE-002 three strips: center
 assert lua.eval("AutoDrive.getHarvesterStrip(C,0.9)") == 0
+# PIPE-002 left strip
 assert lua.eval("AutoDrive.getHarvesterStrip(C,1.1)") == 1
+# PIPE-002 right strip
 assert lua.eval("AutoDrive.getHarvesterStrip(C,-1.1)") == -1
+# PIPE-002 beyond the strips
 assert lua.eval("AutoDrive.getHarvesterStrip(C,-9)") == -1
+# PIPE-002 the strips cover the width plus 1 m each side
 assert abs(lua.eval("select(2, AutoDrive.getHarvesterStripEdges(C))") - 3) < 1e-9
 lua.execute("V.components={{node=world(C,1.5,-20)}}")
+# PIPE-003 in the left strip
 assert lua.eval("F:getSides()")[0] == 1  # inside the box's half width but in the left strip
 # od.89: the joint's strip decides, even with the pipe folded and the tip on the other side
 joints = 0
@@ -118,10 +141,12 @@ for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
     for side in (1, -1):
         lua.execute(f"fixture({heading},{side}); C.out=false; C.tip=world(C,{-side}*3,0); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
         lua.execute(f"C.spec_pipe.nodes={{{{node=world(C,{side}*1.6,2)}}}}")
+        # PIPE-002 the joint's strip decides
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
         joints += 1
 # joint in the centre strip, unfold side not readable (no states): falls back to the deployed outlet
 lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
+# PIPE-002 joint in the center: the outlet decides
 assert lua.eval("AutoDrive.getPipeSide(C)") == -1
 
 # od.90: joint approach must apply the trailer Z offset so the trailer (not the cab) lines up under the pipe joint
@@ -146,6 +171,7 @@ MODE.getDistanceToCombine = function() return 25 end
 local target, side = MODE:getPipeChasePosition(true)
 -- Expected Z: jointZ (-2.45) + (-vehicleZOffsetToTarget = +9) + vehicle.size.length/2 (+4) = +10.55
 assert(side == AutoDrive.CHASEPOS_LEFT, "expected left side, got " .. tostring(side))
+-- PIPE-006 the trailer's fill point lines up with the joint
 assert(math.abs((target.z - C.z) - 10.55) < 1e-6, "expected trailer-offset Z +10.55, got " .. tostring(target.z - C.z))
 """)
 
@@ -190,10 +216,12 @@ local started = 0
 task.startUnloading = function() started = started + 1 end
 -- While pipe is moving (currentState == 0), hold and do not time out
 for i = 1, 5 do task:update(1000) end
+-- PIPE-007 a Courseplay combine: waits while the pipe moves
 assert(started == 0, "must keep waiting while pipe is moving")
 -- Once pipe settles (currentState == 2) and still not discharging, hand off after WAITING_FOR_PIPE_TIMEOUT
 comb.spec_pipe.currentState = 2
 for i = 1, 3 do task:update(1000) end
+-- PIPE-007 hands over 3 s after the pipe settled
 assert(started == 1, "must hand off to startUnloading after CP pipe timeout, got " .. tostring(started))
 """)
 

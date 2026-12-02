@@ -98,7 +98,7 @@ Changelog 3.0.1.4 (Overdrive build 58) :
 
 ## Before uploading
 
-- This is a fork of AutoDrive by the AutoDrive Team, which is already on ModHub as `FS25_AutoDrive`. ModHub rejects copies of existing mods: it needs the original authors' permission (the MIT licence allows the fork, not a ModHub upload under their mod), and the zip name `FS25_AutoDrive` and version 3.0.1.4 are the same as the official mod's.
+- This is a fork of AutoDrive by the AutoDrive Team, which is already on ModHub as `FS25_AutoDrive`. ModHub rejects copies of existing mods: it needs the original authors' permission (the MIT license allows the fork, not a ModHub upload under their mod), and the zip name `FS25_AutoDrive` and version 3.0.1.4 are the same as the official mod's.
 - 247 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). All Lua files are under 0.5 MB.
 - The version boxes can only take 3.0.1.4; the Overdrive build number (od.58) does not fit and is only in the changelog line.
 - 71 of the mod's 733 French texts are still in English (German is complete).

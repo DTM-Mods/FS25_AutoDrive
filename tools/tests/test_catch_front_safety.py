@@ -95,25 +95,36 @@ def check(name, code):
     print("ok  " + name)
 
 
+# CATCH-030 a unit's footprint in the front strip is a danger
 check("head-on truck already in the front zone", "assert(danger() == ENTRY)")
+# CATCH-030 a trailer still across the front counts
 check("safe truck, trailer still across the front", "V.x=30; T.x=0; assert(danger() == ENTRY)")
+# CATCH-030 the whole train beside the strip is clear
 check("whole train clear beside the strip", "T.x=30; assert(danger() == nil)")
+# CATCH-030 the route crossing the strip between two waypoints outside it
 check("swept segment detects crossing even with both waypoints outside",
       "V.x=-12; V.z=25; assert(danger({{x=12,z=25}}) == ENTRY)")
+# CATCH-030 a parallel approach outside the strip is clear
 check("safe parallel approach stays outside the strip",
       "V.x=15; V.z=-15; assert(danger({{x=15,z=60}}) == nil)")
+# CATCH-030 only the waypoints still ahead count
 check("only upcoming waypoints count",
       "assert(danger({{x=0,z=25},{x=15,z=-30}},2) == nil)")
+# CATCH-030 a corner of the route is checked
 check("corner in route is checked, not a straight line to final target",
       "V.x=-12; V.z=25; assert(danger({{x=-12,z=26},{x=12,z=26}}) == ENTRY)")
+# CATCH-030 a hazard beyond the preview does not count yet
 check("distant route hazard outside the preview does not divert yet",
       "V.x=-60; V.z=25; V.lastSpeedReal=0; assert(danger({{x=30,z=25}}) == nil)")
+# CATCH-030 more speed: a longer preview
 check("higher approach speed extends preview to braking distance",
       "V.lastSpeedReal=0.015; assert(danger({{x=30,z=25}}) == ENTRY)")
+# CATCH-030 the strip turns with the harvester
 check("rotated harvester front strip uses its actual heading",
       "V.lastSpeedReal=0; C.h=math.pi/2; V.x=25; V.z=0; assert(danger() == ENTRY); C.h=0")
 
 for state in ("STATE_DRIVING", "STATE_PATHPLANNING", "STATE_DELAY_PATHPLANNING", "STATE_REVERSING"):
+    # CATCH-031 the danger precedes driving, planning, waiting to plan, reversing and the direct hand-over
     check("front clearance precedes " + state + " and direct-chase handover", f"""
         V.x=0; V.z=25; V.lastSpeedReal=0.01; DIRECT_CHECKED=false; DRIVES=0
         TASK=catch(CatchCombinePipeTask.{state}); TASK:update(16)
@@ -123,6 +134,7 @@ for state in ("STATE_DRIVING", "STATE_PATHPLANNING", "STATE_DELAY_PATHPLANNING",
         assert(MODE.activeTask.target.x==40 and MODE.activeTask.straightFallback==false)
     """)
 
+# CATCH-031 a hazard on the route diverts a truck not yet in the strip
 check("route hazard diverts a truck not yet in the strip", """
     V.x=-12; V.z=25; V.ad.drivePathModule.wayPoints={{x=12,z=25}}
     V.ad.drivePathModule.currentWayPoint=1; DIRECT_CHECKED=false
@@ -130,27 +142,32 @@ check("route hazard diverts a truck not yet in the strip", """
     assert(not DIRECT_CHECKED and MODE.state==99)
     V.ad.drivePathModule.wayPoints=nil
 """)
+# CATCH-032 no safe spot: brake and search again, no old route
 check("no safe spot: brake and retry without driving old route or blind fallback", """
     V.x=0; V.z=25; SAFE=false; DRIVES=0; DIRECT_CHECKED=false
     TASK=catch(CatchCombinePipeTask.STATE_DRIVING); TASK:update(16)
     assert(V.ad.taskModule.activeTask==TASK and MODE.state==1 and not DIRECT_CHECKED and DRIVES==0)
     SAFE=true; TASK:update(16); assert(MODE.state==99)
 """)
+# CATCH-032 a safe approach hands over directly
 check("safe approach still hands over directly", """
     V.x=30; V.z=25; DIRECT_CHECKED=false
     TASK=catch(CatchCombinePipeTask.STATE_DRIVING)
     TASK.finished=function() FINISHED=true end; FINISHED=false
     TASK:update(16); assert(DIRECT_CHECKED and FINISHED)
 """)
+# CATCH-033 the harvester is never excluded from the collision check
 check("harvester collision exclusion removed in all catch states", """
     for _,state in ipairs({CatchCombinePipeTask.STATE_DRIVING,CatchCombinePipeTask.STATE_PATHPLANNING,
         CatchCombinePipeTask.STATE_REVERSING}) do
         TASK.state=state; assert(#TASK:getExcludedVehiclesForCollisionCheck()==0)
     end
 """)
+# CATCH-034 a client never starts a move aside
 check("client cannot initiate a safety task", """
     V.x=0; g_server=nil; assert(not ADUnloaderClear.clearApproach(TASK,16,true)); g_server={}
 """)
+# CATCH-034 no destination: no straight fallback
 check("missing destination never enables a forbidden straight fallback", """
     MOVE=MoveClearOfHarvesterTask:new(V,nil,nil,false)
     MOVE.finished=function() FINISHED=true end
@@ -158,11 +175,13 @@ check("missing destination never enables a forbidden straight fallback", """
     FINISHED=false; FAILED=false; MOVE:setUp()
     assert(FAILED and FINISHED and MOVE.state~=MoveClearOfHarvesterTask.STATE_STRAIGHT)
 """)
+# CATCH-034 no route: no straight fallback
 check("failed clearance route never drives blindly forward", """
     MOVE=MoveClearOfHarvesterTask:new(V,{x=40,y=0,z=25},{x=0,z=1},false)
     MOVE.finished=function() FINISHED=true end; FINISHED=false; FAILED=false
     MOVE:onNoPath(); assert(FAILED and FINISHED and MOVE.state~=MoveClearOfHarvesterTask.STATE_STRAIGHT)
 """)
+# PIPE-033 backing off at a corner stops at 15 m and stays stopped
 check("rear corner back-off stops at 15 m and stays stopped after drift", """
     V.z=0; REVERSES=0
     V.ad.trailerModule={canBeHandledInReverse=function() return true end}
@@ -173,6 +192,7 @@ check("rear corner back-off stops at 15 m and stays stopped after drift", """
     V.z=-15; FOLLOW:updateTurnBack(16); assert(FOLLOW.turnBackDone and REVERSES==2)
     V.z=-14; FOLLOW:updateTurnBack(16); assert(REVERSES==2)
 """)
+# PIPE-032 the wrong side is remembered across tasks and cleared when unloading starts
 check("wrong side remembered across tasks and cleared after unloading starts", """
     AutoDrive.getPipeSide=function() return 1 end
     worldToLocal=function(v,x,y,z)
@@ -186,10 +206,12 @@ check("wrong side remembered across tasks and cleared after unloading starts", "
     FOLLOW:setUp(); assert(FOLLOW.rememberedWrong and FOLLOW.pushedOutSide==-1)
     FOLLOW:forgetWrongSide(); assert(MODE.odWrongSide==nil and FOLLOW.rememberedWrong==nil)
 """)
+# PIPE-032 another harvester does not inherit it
 check("a new harvester does not inherit the old harvester's wrong side", """
     MODE.odWrongSide={combine={},side=-1}; FOLLOW:setUp()
     assert(MODE.odWrongSide==nil and FOLLOW.pushedOutSide==nil)
 """)
+# PIPE-032 the crossing stays outside the 12 m tail clearance
 check("remembered crossing target cannot cut inside the 12 m tail clearance", """
     localToWorld=function(v,x,y,z)
         local dx,_,dz=localDirectionToWorld(v,x,y,z); return v.x+dx,y,v.z+dz
@@ -200,6 +222,7 @@ check("remembered crossing target cannot cut inside the 12 m tail clearance", ""
     local lane=FOLLOW:getLaneApproach(-8,-10,8,2,5)
     assert(lane.steer.z<=-17)
 """)
+# PIPE-032 a let-it-pass hold in the front strip moves aside
 check("let-it-pass hold in the front strip starts moving clear", """
     Dischargeable={DISCHARGE_STATE_OBJECT=1}; C.lastSpeedReal=0.003
     V.x=0; V.z=25; V.h=math.pi; V.lastSpeedReal=0
@@ -211,11 +234,13 @@ check("let-it-pass hold in the front strip starts moving clear", """
     MODE.state=1; V.ad.taskModule.activeTask=FOLLOW
     FOLLOW:updatePipeLock(16); assert(MODE.state==99)
 """)
+# PIPE-032 a wrong-side hold in the front strip moves aside
 check("wrong-side hold in the front strip also starts moving clear", """
     V.x=-8; V.z=25; FOLLOW.wrongSideTime=2000
     MODE.state=1; V.ad.taskModule.activeTask=FOLLOW
     FOLLOW:updatePipeLock(16); assert(MODE.state==99)
 """)
+# CATCH-035 aborting the planning cancels the path finder
 check("aborting catch-up planning cancels the old pathfinder", """
     TASK=catch(CatchCombinePipeTask.STATE_PATHPLANNING); ABORTS=0
     TASK:abort(); assert(ABORTS==1)

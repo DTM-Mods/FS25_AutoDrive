@@ -118,7 +118,7 @@ end
 -- geometry
 -------------------------------------------------------------------------------
 
--- a box {x, y, z} x 4 as AutoDrive uses: centre, direction (unit vector), half width, half length
+-- a box {x, y, z} x 4 as AutoDrive uses: center, direction (unit vector), half width, half length
 function ADUnloaderEscape.makeBox(cx, cy, cz, dirX, dirZ, halfWidth, halfLength)
     local ox, oz = -dirZ, dirX
     return {

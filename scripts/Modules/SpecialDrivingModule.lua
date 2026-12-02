@@ -227,7 +227,7 @@ end
 
 -- PropaineX edit: catch-up when chasing a combine's pipe (chaseCatchUp, only FollowCombineTask:followChasePoint):
 -- under the pipe (closer than UNDER_PIPE_DISTANCE to the chase spot) exactly the combine's speed, no faster;
--- short of it the combine's speed + CATCH_UP_LEAD + CATCH_UP_GAIN km/h per metre beyond that (was 1.4 / 2 per metre),
+-- short of it the combine's speed + CATCH_UP_LEAD + CATCH_UP_GAIN km/h per meter beyond that (was 1.4 / 2 per meter),
 -- and slower than the combine once past the spot. Other callers unchanged.
 ADSpecialDrivingModule.CATCH_UP_GAIN = 3
 ADSpecialDrivingModule.CATCH_UP_LEAD = 1
@@ -308,7 +308,7 @@ function ADSpecialDrivingModule:driveToPoint(dt, point, maxFollowSpeed, checkDyn
             speed = maxFollowSpeed
         elseif aheadZ < 0 and self.distanceToChasePos < 3 and maxFollowSpeed < 1 then
             -- PropaineX edit (3.8.2.4): just past the spot of a standing combine (moving along the trailer): stop, no
-            -- swinging round for a step of a few metres
+            -- swinging round for a step of a few meters
             speed = 0
         elseif aheadZ < 0 and self.distanceToChasePos < 20 and maxFollowSpeed < 1 then
             -- PropaineX edit (3.8.1.4): past the spot of a standing combine: dropping back meant speed 0 and standing
@@ -322,7 +322,7 @@ function ADSpecialDrivingModule:driveToPoint(dt, point, maxFollowSpeed, checkDyn
         elseif self.distanceToChasePos < 20 then
             speed = maxFollowSpeed + ADSpecialDrivingModule.CATCH_UP_LEAD + (self.distanceToChasePos - under) * ADSpecialDrivingModule.CATCH_UP_GAIN
         end
-        -- PropaineX edit (od.56): maxSpeed caps the catch-up too (it was only applied before the catch-up maths, so
+        -- PropaineX edit (od.56): maxSpeed caps the catch-up too (it was only applied before the catch-up math, so
         -- the callers' caps, e.g. "ease off when ahead of the pipe", never took effect)
         speed = math.min(speed, fieldLimit, maxSpeed)
     elseif self.distanceToChasePos < 0.5 then

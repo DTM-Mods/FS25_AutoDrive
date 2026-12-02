@@ -160,7 +160,7 @@ function ADHudButton:getNewState(vehicle)
         if available then
             newState = 1
         else
-            -- greyed out
+            -- grayed out
             newState = 2
         end
     end

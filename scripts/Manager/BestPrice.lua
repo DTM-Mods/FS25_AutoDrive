@@ -12,7 +12,7 @@ ADBestPrice.OFF = 0
 ADBestPrice.ONE_STOP = 1
 ADBestPrice.EACH_PRODUCT = 2
 
--- a target belongs to a selling point when the point's unload area is this close (metres)
+-- a target belongs to a selling point when the point's unload area is this close (meters)
 ADBestPrice.MAX_DISTANCE = 60
 -- stops in a row for one load (each product), a safety limit
 ADBestPrice.MAX_STOPS = 5
@@ -44,7 +44,7 @@ function ADBestPrice.getSellableLoad(vehicle)
     return load
 end
 
--- the load on board: fill type -> litres, without the vehicles' own tanks; pallets of Universal Autoload too
+-- the load on board: fill type -> liters, without the vehicles' own tanks; pallets of Universal Autoload too
 function ADBestPrice.getLoad(vehicle)
     local load = {}
     local units = AutoDrive.getAllUnits(vehicle)

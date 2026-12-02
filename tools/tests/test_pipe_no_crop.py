@@ -62,35 +62,46 @@ total = s.eval("PathFinderModule.MAX_PATHFINDER_STEPS_TOTAL")
 
 # to the pipe, avoid fruit on: bigger search, field border fallbacks, never through the fruit; then no path, flagged
 s.execute("PF = newPF()")
+# CATCH-010 bigger search, field border fallbacks, never through the fruit
 assert s.eval("exhaust(PF)") == "steps%d,fb1,fb2" % (total * 3), s.eval("exhaust(PF)")
+# CATCH-010 no path, no fruit fallback
 assert s.eval("PF.isFinished") and s.eval("#PF.wayPoints") == 0 and s.eval("PF.fallBackMode3") is False
+# CATCH-010 reported as no way around the crop
 assert s.eval("PF:isNoWayAroundCrop()") is True
 # close to the combine it starts with only 100 steps: the bigger search applies there too; pathFinderTime x3 or the
 # new path finder (fallback 2 skipped there) as well
 s.execute("PF = newPF({max_pathfinder_steps = PathFinderModule.MAX_PATHFINDER_STEPS_COMBINE_TURN, pathFinderTime = 3})")
+# CATCH-010 also when it started small close to the combine
 assert s.eval("exhaust(PF)") == "steps%d,fb1,fb2" % (total * 3)
 s.execute("PF = newPF({isNewPF = true})")
+# CATCH-010 the new path finder: fallback 1 only
 assert s.eval("exhaust(PF)") == "steps%d,fb1" % (total * 3) and s.eval("PF:isNoWayAroundCrop()") is True
 # without restrict to field: only the bigger search
 s.execute("PF = newPF({restrictToField = false})")
+# CATCH-010 without restrict to field: only the bigger search
 assert s.eval("exhaust(PF)") == "steps%d" % (total * 3) and s.eval("PF:isNoWayAroundCrop()") is True
 # avoid fruit off: bigger search and field border fallbacks, no fruit fallback needed, not flagged as crop
 s.execute("PF = newPF({avoidFruitSetting = false})")
+# CATCH-010 avoid fruit off: not reported as crop
 assert s.eval("exhaust(PF)") == "steps%d,fb1,fb2" % (total * 3) and s.eval("PF:isNoWayAroundCrop()") is False
 # chasing the combine: no fallbacks at all, as before
 s.execute("PF = newPF({chasingVehicle = true})")
+# CATCH-011 chasing: no fallbacks
 assert s.eval("exhaust(PF)") == "" and s.eval("PF:isNoWayAroundCrop()") is False
 # not to a pipe (e.g. to the network): unchanged, fallback 3 still used
 s.execute("PF = newPF({goingToPipe = false, max_pathfinder_steps = 200})")
+# CATCH-011 not to a pipe: unchanged, fallback 3 included
 assert s.eval("exhaust(PF)") == "fb1,fb2,fb3,more300,fb1,fb2,fb3,more400,fb1,fb2,fb3", s.eval("exhaust(PF)")
 # the HUD count of the path finder's states: the bigger search counts as one
 s.execute("PF = newPF(); exhaust(PF)")
+# CATCH-011 the bigger search counts as one state
 assert tuple(s.eval("{PF:getCurrentState()}").values())[:2] == (4, 4), tuple(s.eval("{PF:getCurrentState()}").values())
 
 # a new start clears the flag
 src = t.read(os.path.join(t.MOD, "scripts", "Modules", "PathFinderModule.lua"))
 start = src[src.index("function PathFinderModule:startPathPlanningTo(targetPoint"):]
 start = start[:start.index("\nend\n")]
+# CATCH-011 a new start clears the flags
 assert "self.noWayAroundCrop = false" in start and "self.pipeStepsRaised = false" in start
 
 # the catching task: no path because of the crop -> stands still 5 s with the reason, not counted as a new path, logged
@@ -145,30 +156,42 @@ def info():
 
 
 s.execute("TASK:update(5000); TASK:update(16)")          # plans, finds nothing: crop
+# CATCH-012 no way around the crop: waits
 assert s.eval("TASK:getStateName()") == "STATE_DELAY_PATHPLANNING"
+# CATCH-012 the reason, 5 s
 assert info() == "$l10n_AD_task_catch_up_with_combine; - $l10n_AD_task_catch_no_way_around_crop; (5 s)", info()
+# CATCH-012 not counted as a new path
 assert s.eval("UNLOADER.ad.catchReplans") is None
 s.execute("STOPPED = 0; TASK:update(3000)")
+# CATCH-012 stands still
 assert s.eval("STOPPED") == 1 and info().endswith("(2 s)") and s.eval("PLANS") == 1, info()
 s.execute("TASK:update(3000); TASK:update(1500)")        # wait over, a second's check, plans again
+# CATCH-012 plans again
 assert s.eval("TASK:getStateName()") == "STATE_PATHPLANNING" and s.eval("PLANS") == 2
 s.execute("TASK:update(16)")                             # still nothing: waits again, not logged again
+# CATCH-012 still nothing: waits again
 assert info().endswith("$l10n_AD_task_catch_no_way_around_crop; (5 s)")
 # 10 s without a way to the combine (the crop waits count too): PATH_TIMEOUT stops the search and lets the mode hand
 # the job to the next unloader or move aside and plan again (3.6.0.4), once
 s.execute("TASK:update(6000)")
+# CATCH-012 10 s without a way: the search stopped once, handed on
 assert s.eval("TIMEOUTS") == 1 and s.eval("ABORTS") == 1 and s.eval("TASK.pathWait") == 0
 # the next try finds a path: drives, and the crop message may be logged again
 s.execute("TASK = CatchCombinePipeTask:new(UNLOADER, COMBINE); PATH = {{x = 0, z = 0}}; CROP = false; TASK:update(5000); TASK:update(16)")
+# CATCH-012 a path found: drives, may log again
 assert s.eval("TASK:getStateName()") == "STATE_DRIVING" and s.eval("UNLOADER.ad.noWayAroundCropLogged") is None
+# CATCH-012 only once
 assert s.eval("TIMEOUTS") == 1
 
 # the task at a standing combine: no path because of the crop -> stands still for the path finder's 10 s delay with
 # the reason, logged once, then plans again
 s.execute("PATH, CROP, LOG, PLANS = {}, true, {}, 0; TASK = EmptyHarvesterTask:new(UNLOADER, COMBINE); TASK:setUp(); TASK:update(16)")
+# CATCH-012 at a standing combine: the path finder's 10 s
 assert s.eval("PLANS") == 2 and s.eval("PFM.delayTime") == 10000
+# CATCH-012 the reason there
 assert info() == "$l10n_AD_task_unloading_combine; - $l10n_AD_task_catch_no_way_around_crop; (10 s)", info()
 s.execute("PFM.delayTime = 0")
+# CATCH-012 then planning again
 assert info().startswith("$l10n_AD_task_unloading_combine; - $l10n_AD_task_pathfinding;"), info()
 s.execute("TASK:update(16)")
 
@@ -176,9 +199,11 @@ s.execute("TASK:update(16)")
 mode = t.read(os.path.join(t.MOD, "scripts", "Modes", "CombineUnloaderMode.lua"))
 body = mode[mode.index("function CombineUnloaderMode:notifyAboutFailedPathfinder"):]
 body = body[:body.index("\nend\n")]
+# CATCH-012 not counted as stuck
 assert "not self.vehicle.ad.pathFinderModule.noWayAroundCrop" in body
 
 for f in os.listdir(os.path.join(t.MOD, "translations")):
+    # CATCH-012 in every language
     assert 'name="AD_task_catch_no_way_around_crop"' in t.read(os.path.join(t.MOD, "translations", f)), f
 print("OK: to a combine's pipe with avoid fruit on: bigger search (%d steps), field border fallbacks, never through the crop; "
       "no path -> waits with 'no way around the crop' and plans again (catching: 5 s, at a standing combine: 10 s), "

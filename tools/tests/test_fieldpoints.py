@@ -36,14 +36,18 @@ generate = """
 before = s.globals().snapshot()
 s.execute(generate % (5, 100))
 gen1 = s.globals().snapshot()
+# UNDO-006 field points are one undo step, also with deferred events
 assert s.eval("#ADUndoManager.undoStack") == 1, s.eval("#ADUndoManager.undoStack")
+# UNDO-006 one event to the clients with the field id
 assert s.eval("#TO_CLIENTS") == 1 and s.eval("TO_CLIENTS[1].fieldID") == 3
+# UNDO-006 the new points carry the field id
 assert "f3" in gen1
 # closed two-way loop
 s.execute("FIRST = #ADGraphManager.wayPoints - 5")
 for i in range(6):
     wp = "ADGraphManager.wayPoints[FIRST + %d]" % i
     prev_id, next_id = (i - 1) % 6, (i + 1) % 6
+    # UNDO-006 a closed two-way loop
     assert sorted(s.eval("{%s.out[1], %s.out[2]}" % (wp, wp)).values()) == sorted([s.eval("FIRST") + prev_id, s.eval("FIRST") + next_id])
     assert sorted(s.eval("{%s.incoming[1], %s.incoming[2]}" % (wp, wp)).values()) == sorted([s.eval("FIRST") + prev_id, s.eval("FIRST") + next_id])
 
@@ -55,16 +59,20 @@ client.globals().setupNetwork(15, 4)
 n = s.eval("#TO_CLIENTS[1].points")
 pts = ", ".join("{x = %r, y = %r, z = %r}" % tuple(s.eval("TO_CLIENTS[1].points[%d].%s" % (i, k)) for k in "xyz") for i in range(1, n + 1))
 client.execute("AutoDriveFieldPointsEvent.new(3, {%s}):run(nil)" % pts)
+# UNDO-006 a client builds the same network from the event
 assert client.globals().snapshot() == gen1
 
 # regenerating the same field replaces its points, again one step; the loop is numbered after the removal
 s.execute(generate % (7, 300))
 gen2 = s.globals().snapshot()
+# UNDO-006 regenerating is one more step
 assert s.eval("#ADUndoManager.undoStack") == 2
 s.execute("FIRST = #ADGraphManager.wayPoints - 7")
+# UNDO-006 the loop is numbered after the removal
 assert s.eval("ADGraphManager.wayPoints[FIRST].fieldID") == 3
 assert s.eval("#ADGraphManager.wayPoints") == s.eval("FIRST + 7")
 s.execute("ADUndoManager:undo(nil)")
+# UNDO-006 UNDO-010 one undo removes the new and restores the old points
 assert s.eval("LAST_TEXT").startswith("Undone: 8 waypoints created, 6 waypoints deleted"), s.eval("LAST_TEXT")
 assert s.globals().snapshot() == gen1
 s.execute("ADUndoManager:undo(nil)")

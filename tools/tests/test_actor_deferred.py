@@ -50,26 +50,33 @@ def from_bob(code):
 # tidy (several waypoints) from Bob
 from_bob("AutoDriveMoveWayPointsEvent.new({{id = 1, x = 5, y = 10, z = 5}, {id = 2, x = 6, y = 10, z = 6, flags = 2 ^ 18}})")
 assert s.eval("ADGraphManager.wayPoints[1].x") == 5 and s.eval("ADGraphManager.wayPoints[2].flags") == 2 ** 18
+# UNDO-064 several waypoints moved by a client are one step
 assert s.eval("#ADUndoManager.undoStack") == 1
+# UNDO-064 owned by that client
 assert s.eval("ADUndoManager.undoStack[1].owner.id") == "idB", s.eval("ADUndoManager.undoStack[1].owner.id")
 # the other clients still get it, and the server's copy did not run a second time
+# UNDO-064 the other clients get it once, the server's copy does not run again
 assert s.eval("#TO_CLIENTS") == 1 and s.eval("#LOCAL_QUEUE") == 0
 # a single move, a connection and a delete from Bob
 from_bob("AutoDriveMoveWayPointEvent.new(3, 1, 10, 1, 0)")
 from_bob("AutoDriveSetConnectionEvent.new(ADGraphManager.wayPoints[4], ADGraphManager.wayPoints[5], 3)")
 from_bob("AutoDriveDeleteWayPointsEvent.new({6})")
 assert s.eval("#ADUndoManager.undoStack") == 4
+# UNDO-064 a move, a connection and a delete from the client are its steps
 assert all(s.eval("ADUndoManager.undoStack[%d].owner.id" % i) == "idB" for i in range(1, 5))
 
 # Bob undoes all four
 for _ in range(4):
     s.execute("ADUndoManager:undo(BOB)")
+    # UNDO-064 the client undoes its own steps
     assert s.eval("lastSentText()").startswith("Undone"), s.eval("lastSentText()")
 assert s.globals().snapshot() == s.eval("BEFORE")
 
 # the server's own changes (host) are still the host's
 s.execute("ADGraphManager:moveWayPoints({{id = 1, x = 7, y = 10, z = 7}}); flush()")
+# UNDO-064 the host's own changes are the local owner's
 assert s.eval("ADUndoManager.undoStack[#ADUndoManager.undoStack].owner.id") == s.eval("ADUndoManager.LOCAL_OWNER_ID")
 # broadcastEvent is back to normal after each event
+# UNDO-065 broadcastEvent is back to normal after each event
 assert s.eval("rawget(g_server, 'broadcastEvent') ~= nil") and s.eval("#LOCAL_QUEUE") == 0
 print("OK: a client's changes on a dedicated server are its own undo steps, also when the server's copy of an event runs later")

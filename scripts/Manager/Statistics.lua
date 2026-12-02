@@ -20,7 +20,7 @@ ADStatistics.LOAD_MIN_PART = 0.25
 ADStatistics.UNLOAD_END_SAMPLES = 3
 -- days kept for "today" and "last 7 days"
 ADStatistics.KEEP_DAYS = 7
--- fill types listed per row, the ones with the most litres
+-- fill types listed per row, the ones with the most liters
 ADStatistics.SHOWN_FILL_TYPES = 3
 
 ADStatistics.KEYS = {"distance", "driveTime", "waitTime", "loads", "unloaded"}
@@ -33,7 +33,7 @@ function ADStatistics:load()
     self.timer = 0
 end
 
--- numbers of one period; fillTypes: fill type name -> litres unloaded
+-- numbers of one period; fillTypes: fill type name -> liters unloaded
 function ADStatistics.newRecord()
     return {distance = 0, driveTime = 0, waitTime = 0, loads = 0, unloaded = 0, fillTypes = {}}
 end
@@ -217,7 +217,7 @@ function ADStatistics.registerSavegameKeys(schemaSavegame)
     schemaSavegame:register(XMLValueType.INT, base .. ".day(?)#day", "AutoDrive statistics: in-game day")
     for _, path in ipairs({base, base .. ".day(?)"}) do
         schemaSavegame:register(XMLValueType.STRING, path .. ".fillType(?)#name", "AutoDrive statistics: fill type")
-        schemaSavegame:register(XMLValueType.FLOAT, path .. ".fillType(?)#litres", "AutoDrive statistics: litres unloaded")
+        schemaSavegame:register(XMLValueType.FLOAT, path .. ".fillType(?)#litres", "AutoDrive statistics: liters unloaded")
     end
 end
 
@@ -364,7 +364,7 @@ function ADStatistics.formatTime(ms)
     return string.format("%d:%02d h", math.floor(minutes / 60), minutes % 60)
 end
 
--- current price per litre: the best selling point, else the base price of the fill type
+-- current price per liter: the best selling point, else the base price of the fill type
 function ADStatistics.getPricePerLitre(fillTypeName)
     local fillTypeIndex = g_fillTypeManager:getFillTypeIndexByName(fillTypeName)
     if fillTypeIndex == nil then

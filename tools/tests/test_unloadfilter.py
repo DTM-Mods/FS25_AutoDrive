@@ -55,31 +55,43 @@ s.execute("""
 """)
 
 # --- lists
+# UNL-001 sorted text
 assert s.eval("UF.toText(UF.fromText('WHEAT;BARLEY'))") == "BARLEY;WHEAT"
+# UNL-001 empty allows everything
 assert s.eval("UF.isEmpty(UF.fromText(''))") and s.eval("UF.allows(nil, 'X')") and s.eval("UF.allows({}, 'X')")
+# UNL-001 a list allows only its products
 assert not s.eval("UF.allows({WHEAT = true}, 'BARLEY')")
 
 # --- no lists: everything tips, nothing finishes early
 s.execute("T = makeTruck({unit({{1, 1000}})}, ADGraphManager.mapMarkers[1])")
+# UNL-002 no lists: everything tips
 assert s.eval("UF.mayUnload(T, trailer(2))") and not s.eval("UF.isFiltering(T)")
+# UNL-003 no lists: no early finish
 assert not s.eval("UF.finishesUnloadEarly(T)")
 # --- the vehicle unloads only wheat
 s.execute("UF.setVehicleFilter(T, {WHEAT = true})")
+# UNL-002 the vehicle's list
 assert s.eval("UF.mayUnload(T, trailer(1))") and not s.eval("UF.mayUnload(T, trailer(2))")
 # --- the mill takes only barley: wheat and barley both blocked there (vehicle: wheat, target: barley)
 s.execute("UF.setTargetFilter('Mill', {BARLEY = true})")
+# UNL-002 both lists must allow it
 assert not s.eval("UF.mayUnload(T, trailer(1))") and not s.eval("UF.mayUnload(T, trailer(2))")
 s.execute("UF.setVehicleFilter(T, {})")
+# UNL-002 the target's list
 assert s.eval("UF.mayUnload(T, trailer(2))") and not s.eval("UF.mayUnload(T, trailer(1))")
 # another destination without a list: no limit from the target
 s.execute("T.ad.stateModule.destination = ADGraphManager.mapMarkers[2]")
+# UNL-002 a target without a list sets no limit
 assert s.eval("UF.mayUnload(T, trailer(1))")
 
 # --- finish guard: 3 s without tipping, restarted when tipping happened in between
 s.execute("T.ad.stateModule.destination = ADGraphManager.mapMarkers[1]; g_time = 1000")
+# UNL-003 not done yet
 assert s.eval("UF.finishesUnloadEarly(T)") is False
+# UNL-003 a gap restarts the count
 s.execute("g_time = 2500"); assert s.eval("UF.finishesUnloadEarly(T)") is False  # gap > 500 ms: restarts
 s.execute("for i = 1, 200 do g_time = g_time + 16; LAST = UF.finishesUnloadEarly(T) end")  # 3.2 s of frames
+# UNL-003 done after 3 s without tipping
 assert s.eval("LAST") is True
 
 # --- best price respects both lists
@@ -93,15 +105,19 @@ s.execute("""
     BP.ad.stateModule.second = ADGraphManager.mapMarkers[1]
 """)
 # each product: wheat at the port (20000) first; barley best at the mill (19000)
+# PRICE-015 UNL-004 each product: wheat to the port first
 assert s.eval("ADBestPrice.apply(BP, false)") and s.eval("BP.ad.stateModule.second.name") == "Port"
 # the truck unloads only barley: wheat is not planned at all
 s.execute("UF.setVehicleFilter(BP, {BARLEY = true}); ADBestPrice.apply(BP, false)")
+# PRICE-015 UNL-004 only barley planned
 assert s.eval("BP.ad.stateModule.second.name") == "Mill" and s.eval("BP.ad.bestPriceProducts[2]") and s.eval("BP.ad.bestPriceProducts[1]") is None
 # the mill does not take barley any more: barley goes to the port
 s.execute("UF.setTargetFilter('Mill', {CANOLA = true}); ADBestPrice.apply(BP, false)")
+# PRICE-015 UNL-004 a target that does not take it is skipped
 assert s.eval("BP.ad.stateModule.second.name") == "Port"
 # nothing the truck unloads is taken anywhere: best price does not plan
 s.execute("UF.setVehicleFilter(BP, {CANOLA = true})")
+# PRICE-015 UNL-004 nothing taken anywhere: no plan
 assert s.eval("ADBestPrice.apply(BP, false)") is False
 s.execute("UF.setTargetFilter('Mill', {}); UF.setVehicleFilter(BP, {})")
 
@@ -121,8 +137,11 @@ s.execute("""
     UF.targetFilters = {}
     UF.loadTargetFilters(1)
 """)
+# UNL-010 the vehicle list read back
 assert s.eval("UF.toText(V2.ad.unloadFilter)") == "CANOLA;WHEAT"
+# UNL-010 an empty list writes nothing
 assert s.eval("VX.values['w#unloadFilter']") is None
+# UNL-011 target lists read back, a deleted target's list not saved
 assert s.eval("UF.toText(UF.targetFilters.Mill)") == "BARLEY" and s.eval("UF.targetFilters.Gone") is None  # deleted target not saved
 
 # --- rename keeps the list (also through the network function)
@@ -133,6 +152,7 @@ s.execute("""
     ADUndoManager:load()
     ADGraphManager:renameMapMarker("Old Mill", 1, false)
 """)
+# UNL-012 a renamed target keeps its list
 assert s.eval("UF.toText(UF.targetFilters['Old Mill'])") == "BARLEY" and s.eval("UF.targetFilters.Mill") is None
 
 # --- event: a client sets a list, the server applies it and sends it to all clients; request answers
@@ -152,10 +172,33 @@ s.execute("""
     SENT = {}
     AutoDriveUnloadFilterEvent.new(AutoDriveUnloadFilterEvent.TYPE_REQUEST, SV):run({sendEvent = function(self, e) table.insert(SENT, e) end})
 """)
+# UNL-013 the server applies a client's list
 assert s.eval("UF.toText(SV.ad.unloadFilter)") == "BARLEY"
+# UNL-013 and sends it to all clients
 assert s.eval("#BROADCAST") == 1 and s.eval("BROADCAST[1].products[1]") == "BARLEY"
+# UNL-013 a request is answered with the lists
 assert s.eval("#SENT") == 3 and s.eval("SENT[1].eventType") == 1 and s.eval("SENT[2].eventType") == 5 and s.eval("SENT[3].eventType") == 4
+# UNL-013 the target lists in the answer
 assert s.eval("SENT[3].targets['Old Mill'][1]") == "BARLEY"
+s.execute("""
+    LX = {values = {}, setValue = function(self, k, v) self.values[k] = v end, getValue = function(self, k) return self.values[k] end}
+    L1 = makeTruck({}); UF.setVehicleLoadFilter(L1, {CANOLA = true}); UF.saveToXML(L1, LX, "v")
+    L2 = makeTruck({}); UF.loadFromXML(L2, LX, "v")
+    L3 = makeTruck({}); UF.saveToXML(L3, LX, "w")
+""")
+# LOAD-011 the load list: saved with the vehicle and read back, an empty one writes nothing
+assert s.eval("LX.values['v#loadFilter']") == "CANOLA" and s.eval("UF.toText(L2.ad.loadFilter)") == "CANOLA"
+assert s.eval("LX.values['w#loadFilter']") is None
+s.execute("""
+    STREAM = {}; POS = 0; BROADCAST = {}
+    AutoDriveUnloadFilterEvent.new(AutoDriveUnloadFilterEvent.TYPE_VEHICLE_LOAD, SV, nil, {"WHEAT"}):writeStream(1, nil)
+    AutoDriveUnloadFilterEvent.emptyNew():readStream(1, {})
+""")
+# LOAD-011 a change goes through the server to every client
+assert s.eval("UF.toText(SV.ad.loadFilter)") == "WHEAT"
+assert s.eval("#BROADCAST") == 1 and s.eval("BROADCAST[1].eventType") == 5 and s.eval("BROADCAST[1].products[1]") == "WHEAT"
+# LOAD-011 a joining client gets the vehicle's load list with the answer to its request
+assert s.eval("SENT[2].eventType") == 5
 
 # --- dialog rows: on board first, then what the trailers can carry, chosen ones kept
 s.execute("""
@@ -163,6 +206,7 @@ s.execute("""
     ROWS = UF.getRows(UF.getVehicleChoices(RV), {CANOLA = true})
 """)
 rows = [(s.eval("ROWS[%d].name" % i), s.eval("ROWS[%d].litres" % i), s.eval("ROWS[%d].selected" % i)) for i in range(1, s.eval("#ROWS") + 1)]
+# UNL-020 on board (no diesel), plus what was chosen
 assert rows == [("WHEAT", 8000, False), ("CANOLA", 0, True)], rows  # only what is on board (no diesel), plus what was chosen
 # --- pallets on a Universal Autoload trailer
 s.execute("""
@@ -192,24 +236,34 @@ s.execute("""
 # the list shows the pallets (this was empty before)
 s.execute("PROWS = UF.getRows(UF.getVehicleChoices(PT), {})")
 prows = [(s.eval("PROWS[%d].name" % i), s.eval("PROWS[%d].litres" % i)) for i in range(1, s.eval("#PROWS") + 1)]
+# UNL-020 the pallets on board
 assert sorted(prows) == [("BARLEY", 5000), ("WHEAT", 5000)], prows
 # best price counts the pallets
+# UNL-031 PRICE-002 best price counts the pallets
 assert s.eval("ADBestPrice.getLoad(PT)[2]") == 5000
 # center position: hint in the dialog
+# UNL-032 center: the hint
 assert list(s.eval("{UF.getPalletState(PT)}").values()) == [True, False]
 s.execute("PT.settings.ALUnload = 3")
+# UNL-032 behind: no hint
 assert list(s.eval("{UF.getPalletState(PT)}").values()) == [True, True]
 # no limit: Universal Autoload unloads everything itself
+# UNL-030 no list: Autoload unloads everything itself
 assert s.eval("UF.unloadALSelected(UALTRAILER, PT, 'behind')") is False and s.eval("#UNLOADED") == 0
 # only barley (the cheese pallets): the milk pallet stays and is strapped again
 s.execute("UF.setVehicleFilter(PT, {BARLEY = true})")
+# UNL-030 a list: the chosen pallets are set down
 assert s.eval("UF.unloadALSelected(UALTRAILER, PT, 'behind')") is True
+# UNL-030 the others stay
 assert s.eval("#UNLOADED") == 2 and s.eval("UALTRAILER.spec_universalAutoload.loadedObjects[MILK]") == 1
+# UNL-030 strapped again, the unused place removed
 assert list(s.eval("BELTS").values()) == [False, True] and s.eval("DELETED") == 1  # the unused place of the milk pallet
 # the finish guard also covers pallet trailers with a limit, after 10 s
 s.execute("PT.ad.trailerModule = {getHasAL = function() return true end}; g_time = 100000")
+# UNL-003 a pallet trailer is not done at once
 assert s.eval("UF.finishesUnloadEarly(PT)") is False
 s.execute("for i = 1, 650 do g_time = g_time + 16; LAST = UF.finishesUnloadEarly(PT) end")
+# UNL-003 done after 10 s
 assert s.eval("LAST") is True
 # an unknown Universal Autoload: nothing is unloaded rather than everything
 s.execute("""
@@ -217,6 +271,7 @@ s.execute("""
     UNLOADED = {}; UniversalAutoload = {}; RESULT = UF.unloadALSelected(UALTRAILER, PT, 'behind')
     Logging.warning = originalWarning
 """)
+# UNL-033 unknown version: nothing unloaded, warning
 assert s.eval("RESULT") is True and s.eval("#UNLOADED") == 0 and "not supported" in s.eval("WARNINGS[1]")
 # --- the HUD "what to load" list: on board first (most first), right after "all", then by name
 s.execute(t.read(os.path.join(t.MOD, "scripts", "Hud", "GenericHudElement.lua")))
@@ -231,7 +286,9 @@ s.execute("""
     LIST:markOnBoard(LISTTRUCK)
 """)
 order = [(s.eval("LIST.options[1][%d].displayName" % i), s.eval("LIST.options[1][%d].onBoard" % i)) for i in range(1, 6)]
+# UNL-022 on board first, most first, after all
 assert order == [("All", None), ("Barley", 9000), ("Wheat", 3000), ("Apple", None), ("Zucchini", None)], order
 s.execute("LISTTRUCK.units = {}; LIST:markOnBoard(LISTTRUCK)")  # unloaded: back to the name order
+# UNL-022 unloaded: back to the name order
 assert [s.eval("LIST.options[1][%d].displayName" % i) for i in range(1, 6)] == ["All", "Apple", "Barley", "Wheat", "Zucchini"]
 print("OK: unload products (vehicle and target lists, best price, finish guard, savegame, event, rename, dialog rows, pallets, load list order)")

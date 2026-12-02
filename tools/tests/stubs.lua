@@ -62,7 +62,15 @@ AutoDriveUndoRedoEvent = {
 }
 FEEDBACK = {}
 
-bit32 = {band = function(a, b) return a & b end}
+bit32 = bit32 or {band = function(a, b)
+    -- Lua 5.1 has no & operator: bitwise and of two non-negative integers
+    local r, bitv = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then r = r + bitv end
+        a, b, bitv = math.floor(a / 2), math.floor(b / 2), bitv * 2
+    end
+    return r
+end}
 
 -- network stream stubs: values are queued in STREAM
 STREAM = {}

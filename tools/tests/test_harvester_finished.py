@@ -93,15 +93,21 @@ s.execute("""reset()
     FULL = unloader("Full", MARKER_A, 500, "STATE_ACTIVE_UNLOAD_COMBINE")
     OTHER = unloader("OtherField", MARKER_B, 0, "STATE_WAIT_TO_BE_CALLED")
     publishStopped(job(H), AIMessageSuccessFinishedJob.new())""")
+# HARV-041 an empty unloader switches off at once
 check("empty unloader gets the stop task", L("lastKind(EMPTY) == 'stop' and #EMPTY.tasks == 1"))
+# HARV-041 a full one leaves the field to unload
 check("full unloader leaves the field to unload", L("lastKind(FULL) == 'exitField' and FULL.ad.modes[4].harvestFinished"))
+# HARV-041 unloaders on other targets untouched
 check("unloader on other pins untouched", L("lastKind(OTHER) == 'current' and not OTHER.ad.modes[4].harvestFinished"))
 # full one: exit field -> unload -> then off instead of driving back
 s.execute("M = FULL.ad.modes[4]; T1 = M:getNextTask(); T2 = M:getNextTask()")
+# HARV-041 after the field exit it unloads
 check("after the field exit it unloads", L("T1.kind == 'unload'"))
+# HARV-041 then switches off
 check("after unloading it switches off", L("T2.kind == 'stop'"))
 # helper-off fire from the harvest manager afterwards does not undo it
 s.execute("FULL.tasks = {'unloading'}; M.state = CombineUnloaderMode.STATE_DRIVE_TO_UNLOAD; M:onHarvesterLeft()")
+# HARV-041 a later "harvester left" leaves it alone
 check("later 'harvester left' leaves it alone", L("FULL.tasks[1] == 'unloading' and #FULL.tasks == 1"))
 # start again later: flag cleared
 s.execute("""ADHarvestManager.unregisterAsUnloader = function() end
@@ -110,6 +116,7 @@ s.execute("""ADHarvestManager.unregisterAsUnloader = function() end
     AutoDrive.getAllDischargeableUnits = function() end
     Queue = {new = function() return {} end}
     M:reset()""")
+# HARV-041 restarting clears it
 check("restarting clears the finished flag", L("M.harvestFinished == false"))
 
 # 2. already driving to unload: keeps its task, off afterwards
@@ -118,7 +125,9 @@ s.execute("""reset()
     ON_ROAD = unloader("OnRoad", MARKER_A, 900, "STATE_DRIVE_TO_UNLOAD")
     publishStopped(job(H), AIMessageSuccessFinishedJob.new())
     T = ON_ROAD.ad.modes[4]:getNextTask()""")
+# HARV-041 already driving to unload: keeps its task
 check("unloader already driving to unload keeps its task", L("ON_ROAD.tasks[1] == 'current' and #ON_ROAD.tasks == 1"))
+# HARV-041 and switches off after it
 check("...and switches off after it", L("T.kind == 'stop'"))
 
 # 3. player stopped it: nothing happens
@@ -126,6 +135,7 @@ s.execute("""reset()
     H = harvester("Combine", MARKER_A, false); table.insert(ADHarvestManager.harvesters, H)
     U = unloader("U", MARKER_A, 0, "STATE_WAIT_TO_BE_CALLED")
     publishStopped(job(H), AIMessageSuccessStoppedByUser.new())""")
+# HARV-041 a player stopping it: nothing
 check("player stop: unloader keeps working", L("lastKind(U) == 'current' and not U.ad.modes[4].harvestFinished"))
 
 # 4. second harvester on the same pins still working: unloaders stay
@@ -134,6 +144,7 @@ s.execute("""reset()
     table.insert(ADHarvestManager.harvesters, H); table.insert(ADHarvestManager.harvesters, H2)
     U = unloader("U", MARKER_A, 0, "STATE_WAIT_TO_BE_CALLED")
     publishStopped(job(H), AIMessageSuccessFinishedJob.new())""")
+# HARV-041 another harvester still working: nothing
 check("another harvester still working: unloader stays", L("lastKind(U) == 'current'"))
 
 # 5. a vehicle AutoDrive does not know as harvester (e.g. a sprayer) finishing: nothing
@@ -141,6 +152,7 @@ s.execute("""reset()
     SPRAYER = harvester("Sprayer", MARKER_A, false)
     U = unloader("U", MARKER_A, 0, "STATE_WAIT_TO_BE_CALLED")
     publishStopped(job(SPRAYER), AIMessageSuccessFinishedJob.new())""")
+# HARV-041 not a harvester: nothing
 check("non-harvester job finishing: unloader stays", L("lastKind(U) == 'current'"))
 
 # 6. trailed forage harvester: the job runs on the tractor (root), harvester is the implement
@@ -151,6 +163,7 @@ s.execute("""reset()
     table.insert(ADHarvestManager.harvesters, FH)
     U = unloader("U", MARKER_A, 0, "STATE_FOLLOW_COMBINE")
     publishStopped(job(TRACTOR), AIMessageSuccessFinishedJob.new())""")
+# HARV-041 a pulled forage harvester through its tractor
 check("pulled forage harvester: unloader switches off", L("lastKind(U) == 'stop'"))
 
 print("\n".join(s.eval("LOG")[i] for i in range(1, len(s.eval("LOG")) + 1)))

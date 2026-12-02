@@ -454,14 +454,14 @@
 		<text name="AD_undo_cleared"									 text="Undo history cleared: %s" />
 		<text name="AD_undo_reason_network"							 text="route network replaced" />
 		<text name="AD_undo_reason_debug"							 text="debug markers changed" />
-		<text name="AD_undo_reason_colors"							 text="colour selection points used" />
+		<text name="AD_undo_reason_colors"							 text="color selection points used" />
 		<text name="AD_undo_reason_other"							 text="route network changed outside the editor" />
 		<text name="AD_undoStep_folderCreated_1"						 text="folder &quot;%s&quot; created" />
 		<text name="AD_undoStep_folderCreated"						 text="%s folders created" />
 		<text name="AD_undoStep_folderDeleted_1"						 text="folder &quot;%s&quot; deleted" />
 		<text name="AD_undoStep_folderDeleted"						 text="%s folders deleted" />
 		<text name="AD_undoStep_folderRenamed"						 text="folder &quot;%s&quot; renamed to &quot;%s&quot;" />
-		<text name="AD_undoStep_folderColor"							 text="colour of folder &quot;%s&quot; changed" />
+		<text name="AD_undoStep_folderColor"							 text="color of folder &quot;%s&quot; changed" />
 		<text name="AD_undoStep_network"								 text="routes loaded" />
 		<text name="input_ADTidyEven"									 text="AD: Even out waypoint spacing (selected to pointed waypoint)" />
 		<text name="input_ADTidyStraighten"							 text="AD: Straighten route (selected to pointed waypoint)" />
@@ -554,7 +554,7 @@
 		<text name="AD_fleet_unloadOnly"							 text="unloads only %s" />
 		<text name="AD_unloadFilter_palletPosition"							 text="Pallets: set &quot;Autoload: Unload Position&quot; to left, behind or right in the vehicle settings, otherwise the selling point takes all pallets" />
 		<text name="gui_ad_showFleetOnMap"							 text="Fleet on the map" />
-		<text name="gui_ad_showFleetOnMap_tooltip"							 text="Shows your AutoDrive vehicles on the big map: green driving, yellow switched on but standing, red stopped with a problem, grey idle" />
+		<text name="gui_ad_showFleetOnMap_tooltip"							 text="Shows your AutoDrive vehicles on the big map: green driving, yellow switched on but standing, red stopped with a problem, gray idle" />
 		<text name="input_ADZone15"							 text="AD: Speed zone 15 km/h (selected to pointed waypoint)" />
 		<text name="input_ADZone30"							 text="AD: Speed zone 30 km/h (selected to pointed waypoint)" />
 		<text name="input_ADZone50"							 text="AD: Speed zone 50 km/h (selected to pointed waypoint)" />

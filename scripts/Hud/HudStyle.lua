@@ -1,8 +1,8 @@
 -- Overdrive: the look of the HUD and the panels next to it, the same as CourseCorrect's panel: a dark rounded panel
 -- with a green line along the top, rounded dark chips for the buttons and fields (lighter under the mouse, green when
--- on), off-white text and grey secondary text.
--- Colours are written as they look on screen (sRGB); the game takes overlay and text colours as linear values, so they
--- go to it converted (once per colour table). The colours a player can change (AutoDrive.currentColors) are linear
+-- on), off-white text and gray secondary text.
+-- Colors are written as they look on screen (sRGB); the game takes overlay and text colors as linear values, so they
+-- go to it converted (once per color table). The colors a player can change (AutoDrive.currentColors) are linear
 -- already and are used as they are.
 ADHudStyle = {}
 
@@ -36,7 +36,7 @@ ADHudStyle.ICON_INSET = 0.14
 
 local linearCache = setmetatable({}, {__mode = "k"})
 
---- sRGB colour table -> linear (cached per table)
+--- sRGB color table -> linear (cached per table)
 function ADHudStyle.linear(color)
     local c = linearCache[color]
     if c == nil then
@@ -85,7 +85,7 @@ function ADHudStyle.delete()
     end
 end
 
---- colour given linear (isLinear) or sRGB, alpha multiplied by 'alpha'
+--- color given linear (isLinear) or sRGB, alpha multiplied by 'alpha'
 local function apply(id, color, isLinear, alpha)
     local c = isLinear and color or ADHudStyle.linear(color)
     setOverlayColor(id, c[1], c[2], c[3], (c[4] or 1) * (alpha or 1))
@@ -174,7 +174,7 @@ function ADHudStyle.setTextColor(color, isLinear)
     setTextColor(c[1], c[2], c[3], c[4] or 1)
 end
 
---- the overlay of a button image moved into its chip (a little smaller, centred)
+--- the overlay of a button image moved into its chip (a little smaller, centered)
 function ADHudStyle.insetOverlay(ov, x, y, w, h)
     if ov == nil or ov.setPosition == nil or ov.setDimension == nil then
         return

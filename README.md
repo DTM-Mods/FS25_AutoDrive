@@ -7,7 +7,7 @@
 [![Build](https://github.com/DTM-Mods/FS25_AutoDrive/actions/workflows/build.yml/badge.svg)](https://github.com/DTM-Mods/FS25_AutoDrive/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/DTM-Mods/FS25_AutoDrive?label=release)](https://github.com/DTM-Mods/FS25_AutoDrive/releases/latest)
 
-AutoDrive Overdrive is an unofficial edition of [AutoDrive](https://github.com/Stephan-S/FS25_AutoDrive) for Farming Simulator 25, by the AutoDrive Team (Stephan-S, Axel32019, TyKonKet and [many contributors](credits.txt)), released under the [MIT licence](LICENSE).
+AutoDrive Overdrive is an unofficial edition of [AutoDrive](https://github.com/Stephan-S/FS25_AutoDrive) for Farming Simulator 25, by the AutoDrive Team (Stephan-S, Axel32019, TyKonKet and [many contributors](credits.txt)), released under the [MIT license](LICENSE).
 It is based on AutoDrive 3.0.1.4 and adds route editor improvements, waypoint actions, a route check with fixes, a route preview on the map, a fleet overview with send-to and driver statistics, best price unloading and work schedules. For the official mod and its support, see the original README below.
 
 ## Download
@@ -29,7 +29,7 @@ Release notes for every build are on the [releases page](https://github.com/DTM-
 ## What Overdrive adds
 
 ### A new look
-The HUD looks like CourseCorrect's panel: a dark rounded panel with a soft shadow and a green line along the top, the title in bold with the mode, time and task in grey, every button on a rounded chip that lights up under the mouse and turns green when it is on (start / stop, editor, recording, yes / no settings, loop counter), and the target lists as rounded fields; an opened list is a panel of its own with the row under the mouse highlighted. The waypoint panel, the selection menu and the route-check count match. Everything works as before. The HUD colours in the settings still apply (background, the line along the top = header colour, texts); colours never changed by a player move to the new ones. It also draws a little faster: button images, the header text and the list names are only worked out again when they change.
+The HUD looks like CourseCorrect's panel: a dark rounded panel with a soft shadow and a green line along the top, the title in bold with the mode, time and task in gray, every button on a rounded chip that lights up under the mouse and turns green when it is on (start / stop, editor, recording, yes / no settings, loop counter), and the target lists as rounded fields; an opened list is a panel of its own with the row under the mouse highlighted. The waypoint panel, the selection menu and the route-check count match. Everything works as before. The HUD colors in the settings still apply (background, the line along the top = header color, texts); colors never changed by a player move to the new ones. It also draws a little faster: button images, the header text and the list names are only worked out again when they change.
 
 ### Overdrive tab in the settings
 All settings Overdrive adds have their own tab in the AutoDrive settings window (speedometer icon), so the other tabs are the same as in AutoDrive:
@@ -52,17 +52,17 @@ With the editor turned on, **Ctrl+Z** undoes and **Ctrl+Y** redoes your last cha
 **How it behaves**
 - One action is one undo step. Deleting a selection, changing a whole section, a curve, a recorded drive or a field's points is undone in one go. Moving the same waypoint several times within 10 seconds also counts as one step.
 - The message says what was undone or redone, e.g. `Undone: waypoint deleted, target "Silo" deleted (3 more to undo, 1 to redo)`.
-- Undo and redo icons in the HUD header (editor mode only) are greyed out when there is nothing to undo or redo.
+- Undo and redo icons in the HUD header (editor mode only) are grayed out when there is nothing to undo or redo.
 - After an undo or redo, the affected waypoints flash for a few seconds: green = added or restored, yellow = changed, magenta = removed. A moved waypoint also shows a line from its previous position. If the change is out of sight, a pointer from your vehicle shows the direction.
 - **Preview:** hold **Left Alt + Z**, or right click the undo icon, to see what the next undo would change, without changing anything.
 - **While recording**, Ctrl+Z removes the last ~10 m of recorded points and the recording continues from the highlighted point. After the recording is stopped, one Ctrl+Z removes the whole drive.
 - **Multiplayer:** the history is kept on the server and each player undoes their own edits, also on a dedicated server. An older own edit can be undone even if others edited afterwards, as long as their edits don't depend on it; otherwise the message names the player who changed the network in the meantime. Diagnostic lines starting with `[AD Undo]` are written to the game log in multiplayer.
-- The history holds the last 100 steps and lasts until the game is closed or the savegame is left. A few changes outside the editor clear it, e.g. switching on the road network debug markers or placing the colour selection points; a message then tells you why.
+- The history holds the last 100 steps and lasts until the game is closed or the savegame is left. A few changes outside the editor clear it, e.g. switching on the road network debug markers or placing the color selection points; a message then tells you why.
 
 ### Target folders
 - **Sub folders:** folders can contain folders (shown indented in the target list, e.g. "Farm" › "Silos"). A sub folder is only listed when its parent folders are expanded.
-- In editor mode, each folder in the target list has icons to **add a sub folder**, **rename** it (sub folders and targets move along) and **change its colour**. Clicking the colour square cycles through 12 colours and back to the default. The folder name is shown in its colour.
-- Folder colours are saved with the savegame and included in route exports of the routes manager.
+- In editor mode, each folder in the target list has icons to **add a sub folder**, **rename** it (sub folders and targets move along) and **change its color**. Clicking the color square cycles through 12 colors and back to the default. The folder name is shown in its color.
+- Folder colors are saved with the savegame and included in route exports of the routes manager.
 - In editor mode, each target in the list has a rename icon, to rename any target directly from the list.
 
 ### Waypoint editing
@@ -101,17 +101,17 @@ The route between the two waypoints is the shortest by distance. Only waypoints 
 
 **Statistics** switches the list to the driver statistics, counted while AutoDrive drives the vehicle: distance, time driving, time standing and waiting (with its share of the total), deliveries, the amount unloaded, the crops hauled most and their estimated value at today's best selling price. The button cycles through total, today, the last 7 in-game days and back to the status. A delivery is counted when the vehicle's load goes down by at least 500 l (or a quarter of a smaller trailer) and then stays. In this view, **Reset statistics** sets the selected vehicle back to zero. The numbers are saved with the savegame.
 
-**Fleet on the map:** the big map (ESC > Map) shows every AutoDrive vehicle of your farm as a coloured square with its name: green driving, yellow switched on but standing, red stopped with a problem, grey idle. Switch it off on the Overdrive tab of the settings (**Fleet on the map**).
+**Fleet on the map:** the big map (ESC > Map) shows every AutoDrive vehicle of your farm as a colored square with its name: green driving, yellow switched on but standing, red stopped with a problem, gray idle. Switch it off on the Overdrive tab of the settings (**Fleet on the map**).
 
 ### Waypoint panel
 In the editor, **left-click a waypoint** to select it: a panel opens next to the AutoDrive HUD with everything about that waypoint, as buttons:
 - **Target** (first, right under the waypoint number): its name in orange with **Rename...** and **Remove**, or **No target** with **Add target...**: a text box opens, type the name and press Enter, and the target is put on this waypoint
-- **Height:** **-0.5** / **+0.5** move the waypoint down or up by half a metre a click (only the height changes; Ctrl+Z puts it back, quick clicks undo together)
+- **Height:** **-0.5** / **+0.5** move the waypoint down or up by half a meter a click (only the height changes; Ctrl+Z puts it back, quick clicks undo together)
 - **Delete waypoint** (red, under the height and distance): deletes the waypoint like the editor's delete, with the targets on it and all connections to it; one Ctrl+Z brings it all back
 - **Vehicles** (on a target): **Drive here** sends the vehicle you are in to this target (drive to, and it starts); **Send vehicle** lists the AutoDrive vehicles of your farm, nearest first (busy ones are marked), and sends the one you pick
 - **Park here**: **Yes** makes this target the vehicle's parking place (where it goes when its job is done, like AutoDrive's park button: for the selected implement if one is selected); **No** removes it. On a waypoint without a target, **Park here** creates a target named "Park" plus the vehicle's name and makes it the parking place
 - **Side road:** no / yes for this waypoint
-- **Connections:** every neighbouring waypoint with the kind of connection (out, in, both ways, reverse out, reverse in). Click it to switch to the next kind, **X** removes the connection; pointing at a row draws a line to that waypoint
+- **Connections:** every neighboring waypoint with the kind of connection (out, in, both ways, reverse out, reverse in). Click it to switch to the next kind, **X** removes the connection; pointing at a row draws a line to that waypoint
 - **Actions:** wait (each click: next time), horn, lights, unlock load
 - **Speed zone** for this waypoint
 
@@ -126,14 +126,14 @@ Every click is one undo step and works in multiplayer like the keys. The panel s
 A bar along the bottom edge of the screen scrolls, like a news ticker:
 - first the numbers for the whole server: how many vehicles AutoDrive drives right now (and how many of them wait), how many Courseplay drives, and how many the game's own helpers drive
 - every AutoDrive vehicle of your farm that is switched on, with what it is doing (the line from its HUD, e.g. "Drive to unload point")
-- **why it waits** when it stands, worked out by the server: waiting in line to unload, at a waypoint (seconds left), giving way to another vehicle (its name), blocked by something ahead, loading (litres), waiting for more load (litres still free), tipping (litres left), tipping but nothing comes out (for how long), at the unload point with load on board, or just standing (for how long)
+- **why it waits** when it stands, worked out by the server: waiting in line to unload, at a waypoint (seconds left), giving way to another vehicle (its name), blocked by something ahead, loading (liters), waiting for more load (liters still free), tipping (liters left), tipping but nothing comes out (for how long), at the unload point with load on board, or just standing (for how long)
 - AutoDrive vehicles that stopped because of a problem, for as long as they stand: errors in **red**, warnings in yellow
 - Courseplay vehicles of your farm with their Courseplay info texts: errors (no path found, stuck, blocked, out of fuel, broken, ...) in **red**, things to look after (fuel low, needs filling / unloading, waiting for rain) in yellow, the rest in white
 - the AutoDrive messages of the last 3 minutes (warnings in yellow, errors in red). The pop-ups at the top stay as they are.
 
 It is **off until you switch it on**: AutoDrive settings, Overdrive tab, **Ticker at the bottom**. Each player chooses for themselves (the server keeps the choice per player). When on, it is hidden in menus and when the game's HUD is off; otherwise it is always there (with the numbers), even when nothing drives.
 
-Every wait reason and every Courseplay info comes with a short hint in grey on what it means or what to check (e.g. "Blocked: the obstacle detection sees something in front: a vehicle, object or person").
+Every wait reason and every Courseplay info comes with a short hint in gray on what it means or what to check (e.g. "Blocked: the obstacle detection sees something in front: a vehicle, object or person").
 
 ### Error messages that say what to check
 AutoDrive's error and warning messages tell what happened, with what, and what to look at. They are in all 18 languages, and the server writes each one to its log.txt as `[AD] ...`, so you can read them there later. For example:
@@ -172,12 +172,12 @@ In the editor, click a waypoint to select it, point the mouse at another waypoin
 - **Ctrl+Alt+3**: 50 km/h zone
 - **Ctrl+Alt+0**: remove the zone
 
-All waypoints of the route between the two get the zone (or just the one waypoint you select or point at). Vehicles never drive faster than the zone on it, and brake in time before it, so they enter at the zone speed. Use them for yards, villages, bridges or a tight farm gate. Zone waypoints get a small coloured ball (15 red, 30 orange, 50 blue); the speed is written above the first waypoint of a zone. One undo step per key press. Like the waypoint actions, zones are saved with the routes and sent to all players.
+All waypoints of the route between the two get the zone (or just the one waypoint you select or point at). Vehicles never drive faster than the zone on it, and brake in time before it, so they enter at the zone speed. Use them for yards, villages, bridges or a tight farm gate. Zone waypoints get a small colored ball (15 red, 30 orange, 50 blue); the speed is written above the first waypoint of a zone. One undo step per key press. Like the waypoint actions, zones are saved with the routes and sent to all players.
 
 Waypoints with actions get an orange marker with the actions written above it. Every change is one undo step. The actions are stored in the waypoint data, so they are saved, exported with the routes manager and sent to all players. The official AutoDrive ignores them.
 
 ### Route preview
-**Ctrl+Alt+P** shows the route from the vehicle to its destination, and for pickup and deliver also on to the unload target (second colour): as a line in the world, on the minimap and on the big map (ESC > Map), where you can zoom out and see the whole route. A message gives distance and estimated drive time for each part. Press again to hide it.
+**Ctrl+Alt+P** shows the route from the vehicle to its destination, and for pickup and deliver also on to the unload target (second color): as a line in the world, on the minimap and on the big map (ESC > Map), where you can zoom out and see the whole route. A message gives distance and estimated drive time for each part. Press again to hide it.
 
 ### Unload products
 Choose what is unloaded at the unload target, the rest stays on board:
@@ -226,7 +226,7 @@ New vehicle setting for combine unloaders, **Drive clear when blocked** (off by 
 - still blocks a standing harvester after moving out of its way (see above), or
 - is stuck against another vehicle (where AutoDrive would otherwise reverse),
 
-it switches off its collisions with other vehicles (its trailers too; the ground, buildings and trees still count), drives through to the nearest field edge and a few metres past it, waits there until no other vehicle is near, switches its collisions back on and carries on with its job. Collisions only come back when nothing overlaps, otherwise the physics would throw the vehicles apart; if AutoDrive is stopped during the escape they come back by themselves once the unloader is clear. A message tells you when a driver does this, and it happens at most every 90 seconds per vehicle.
+it switches off its collisions with other vehicles (its trailers too; the ground, buildings and trees still count), drives through to the nearest field edge and a few meters past it, waits there until no other vehicle is near, switches its collisions back on and carries on with its job. Collisions only come back when nothing overlaps, otherwise the physics would throw the vehicles apart; if AutoDrive is stopped during the escape they come back by themselves once the unloader is clear. A message tells you when a driver does this, and it happens at most every 90 seconds per vehicle.
 
 ### Drive through obstructions (with No AI Collisions)
 The **No AI Collisions** mod (by PropaineX) lets a helper that has been stopped by an obstruction for 2 seconds switch its collisions off and drive through it. With that mod loaded, the Overdrive tab of the settings shows **Drive through obstructions (No AI Collisions)**, right below Drive clear when blocked (without the mod the row is hidden):
@@ -265,9 +265,9 @@ After 3 seconds in the way it drives with the pathfinder to the nearest spot on 
 During catch-up, a separate front-strip check runs before driving or handing over to the pipe chase, without the idle monitor's speed gate, three-second delay or cooldown. It checks all trailer footprints and sweeps the next 15 m of the actual route (further at higher speeds to allow for braking), including crossings between waypoints. A hazard cancels the approach and starts the same move-aside task, with harvester collisions enabled and the blind straight-ahead fallback disabled. After moving clear it waits for a fresh call. With no safe destination it brakes and retries the search. The pipe chase's wrong-side and let-it-pass holds also move aside when they would stop in this front strip; waiting beside the strip stays unchanged.
 
 ### Staying under the pipe
-For bunker harvesters, pipe-side detection uses the pipe joint (`spec_pipe.nodes[1]`) in the harvester's direction of travel, using three equal side strips (harvester width plus 1 m on each side, split into left, centre, right). If the joint sits in the centre strip, it checks the side the pipe unfolds to; if neither answers, it learns from the deployed outlet. The measured side survives folding and does not change when AutoDrive selects a rear-follow waypoint. While approaching outside 10 m (or while the pipe is folded), the unloader aims beside the pipe joint with the trailer's cab-to-fill-point Z offset applied so the trailer lines up with the pipe, then locks onto the tip once within 10 m and fully unfolded. Rear waiting targets stay on the pipe side when clear, or behind the centre when that lane is blocked. If an unloader ends up on the wrong side, it remembers that side across re-approaches so it crosses behind the tail onto the pipe side, and actively drives round if the harvester is stationary or reversing. The optional combine debug channel reports side changes and local coordinates.
+For bunker harvesters, pipe-side detection uses the pipe joint (`spec_pipe.nodes[1]`) in the harvester's direction of travel, using three equal side strips (harvester width plus 1 m on each side, split into left, center, right). If the joint sits in the center strip, it checks the side the pipe unfolds to; if neither answers, it learns from the deployed outlet. The measured side survives folding and does not change when AutoDrive selects a rear-follow waypoint. While approaching outside 10 m (or while the pipe is folded), the unloader aims beside the pipe joint with the trailer's cab-to-fill-point Z offset applied so the trailer lines up with the pipe, then locks onto the tip once within 10 m and fully unfolded. Rear waiting targets stay on the pipe side when clear, or behind the center when that lane is blocked. If an unloader ends up on the wrong side, it remembers that side across re-approaches so it crosses behind the tail onto the pipe side, and actively drives round if the harvester is stationary or reversing. The optional combine debug channel reports side changes and local coordinates.
 
-When a combine unloader chases a combine that unloads on the move, it pushes harder to get back under the pipe. Within 1 m of its place it drives exactly the combine's speed, no faster; further back it aims for the combine's speed + 1 km/h + 3 km/h for every metre beyond that (within 20 m; AutoDrive used 1.4 km/h per metre under 7 m and 2 km/h per metre under 20 m, so it crept up slowly and the combine kept getting away). Once past its place it drops below the combine's speed and slides back instead of overshooting. Field speed stays its top speed. Only the pipe chase uses this (`chaseCatchUp` argument of `ADSpecialDrivingModule:driveToPoint`, passed by `FollowCombineTask:followChasePoint`; numbers `CATCH_UP_GAIN`, `CATCH_UP_LEAD`, `UNDER_PIPE_DISTANCE`); bale unloading, reversing from a bad location and the escape to the field edge drive as before.
+When a combine unloader chases a combine that unloads on the move, it pushes harder to get back under the pipe. Within 1 m of its place it drives exactly the combine's speed, no faster; further back it aims for the combine's speed + 1 km/h + 3 km/h for every meter beyond that (within 20 m; AutoDrive used 1.4 km/h per meter under 7 m and 2 km/h per meter under 20 m, so it crept up slowly and the combine kept getting away). Once past its place it drops below the combine's speed and slides back instead of overshooting. Field speed stays its top speed. Only the pipe chase uses this (`chaseCatchUp` argument of `ADSpecialDrivingModule:driveToPoint`, passed by `FollowCombineTask:followChasePoint`; numbers `CATCH_UP_GAIN`, `CATCH_UP_LEAD`, `UNDER_PIPE_DISTANCE`); bale unloading, reversing from a bad location and the escape to the field edge drive as before.
 
 ### Driving like a semi while chasing
 While chasing a harvester's pipe (`driveToPoint` with `chaseCatchUp`) with a trailer of 4 m or more attached, the unloader never steers tighter than `TRAILER_TURN_RADIUS` (12 m): pure pursuit, the angle to the spot is capped at asin(distance / 24 m), so a spot inside its turning circle is no longer chased at full lock (it drove in circles or jackknifed). Jackknife guard: cab more than `JACKKNIFE_ANGLE` (45 deg) off the trailer -> wheels straight, at most 8 km/h, until under 15 deg. Code: `ADSpecialDrivingModule:limitTrailerSteering`.
@@ -318,6 +318,8 @@ Every push and pull request runs the [Build workflow](.github/workflows/build.ym
 - static checks also make sure every text the code uses exists in English, and that the mod's startup check accepts its title
 - the tests ([tools/tests](tools/tests)): undo / redo, route check, tidy-up tools, work schedule, best price and fleet overview. They run the mod code outside the game with stubs for the game API
 - a test build of the mod zip, attached to the workflow run
+
+What Overdrive adds is written down as numbered requirements in [docs/specs](docs/specs/README.md) (only DTM's changes, not upstream AutoDrive); the tests name the requirements they check, and the build reports the coverage (`spec-check: report`).
 
 Run the same locally with `pip install lupa`, then `python tools/ci_checks.py` and `python tools/tests/run_all.py`.
 

@@ -1,6 +1,6 @@
 -- Route problems where they are: while the editor is on, the route check runs by itself a moment after the network
 -- changed, and every problem it finds (dead end, loose waypoint, trap, target that can not be reached or left) is
--- marked in the world with a tall beacon in its colour and its text above it, counted under the HUD with the
+-- marked in the world with a tall beacon in its color and its text above it, counted under the HUD with the
 -- distance to the nearest one (an arrow points to it when it is out of sight), and shown on the big map.
 -- User setting showRouteProblems.
 ADRouteMarkers = {}
@@ -187,7 +187,7 @@ function ADRouteMarkers.safeDraw(vehicle)
     end
 end
 
--- big map of the menu: a square in the problem's colour
+-- big map of the menu: a square in the problem's color
 function ADRouteMarkers:drawOnMap(map)
     if map == nil or not ADRouteMarkers.isActive() or #self.problems == 0 then
         return

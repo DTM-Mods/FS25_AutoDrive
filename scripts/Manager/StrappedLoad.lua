@@ -66,7 +66,7 @@ function ADStrappedLoad.getObjects(unit)
     return objects
 end
 
--- fill type -> litres of the strapped load of one unit
+-- fill type -> liters of the strapped load of one unit
 function ADStrappedLoad.getLoad(unit)
     local load = {}
     for _, object in ipairs(ADStrappedLoad.getObjects(unit)) do

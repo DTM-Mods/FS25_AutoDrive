@@ -60,24 +60,33 @@ s.execute("""
 # --- why it waits (server)
 s.execute("TRUCK = vehicle('Truck 1')")
 s.execute("TRUCK.lastSpeedReal = 20 / 3600")
+# TICK-001 driving: no reason
 assert s.eval("reason(TRUCK)") == ""                                  # driving
 s.execute("TRUCK.lastSpeedReal = 0")
+# TICK-001 just stopped: no reason
 assert s.eval("reason(TRUCK)") == ""                                  # just stopped (< 1.5 s)
 s.execute("g_time = g_time + 2000")
+# TICK-001 stands, nothing to say yet
 assert s.eval("reason(TRUCK)") == ""                                  # stands, nothing to say yet
 s.execute("TRUCK.ad.drivePathModule.isPaused = true")
+# TICK-002 TICK-003 in line to unload, with a hint
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_queue;: $l10n_AD_hint_waitQueue;"
 s.execute("TRUCK.ad.drivePathModule.isPaused = false; TRUCK.ad.actionWaitUntil = g_time + 19500")
+# TICK-002 at a waypoint, seconds left
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_waypoint; (20 s)"
 s.execute("TRUCK.ad.actionWaitUntil = nil; OTHER = vehicle('8RX 410'); TRUCK.ad.collisionDetectionModule.trafficVehicle = OTHER")
+# TICK-002 giving way to another vehicle
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_traffic; (8RX 410)"
 s.execute("TRUCK.ad.collisionDetectionModule.trafficVehicle = nil; TRUCK.ad.collisionDetectionModule.detectedObstable = true")
+# TICK-002 TICK-003 blocked, with a hint
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_blocked;: $l10n_AD_hint_waitBlocked;"
 s.execute("TRUCK.ad.collisionDetectionModule.detectedObstable = false")
 # loading: filling, then at the load point and not full (the free litres)
 s.execute("TRUCK.ad.taskModule.activeTask = LoadAtDestinationTask:create(); TRUCK.ad.taskModule.activeTask.trailers = {{}}; FILL = 40000; TRUCK.ad.trailerModule.isLoading = true")
+# TICK-002 loading
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_loading; (40000 l / 87400 l)", s.eval("reason(TRUCK)")
 s.execute("TRUCK.ad.trailerModule.isLoading = false; TRUCK.atTarget = true; FILL = 86850")
+# TICK-002 TICK-003 not full, liters free, with a hint
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_notFull; (500 l $l10n_AD_wait_free;): $l10n_AD_hint_waitNotFull;", s.eval("reason(TRUCK)")
 # unloading: tipping while it runs, then nothing comes out
 s.execute("""
@@ -86,18 +95,24 @@ s.execute("""
     TRUCK.ad.trailerModule.isUnloading = true
     FILL = 30000; reason(TRUCK); g_time = g_time + 1000; FILL = 29000
 """)
+# TICK-002 tipping, liters left
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_tipping; (29000 l)", s.eval("reason(TRUCK)")
 s.execute("g_time = g_time + 12000")
+# TICK-002 TICK-003 nothing comes out, for how long, with a hint
 assert s.eval("reason(TRUCK)").startswith("$l10n_AD_wait_noFlow; (") and s.eval("reason(TRUCK)").endswith("): $l10n_AD_hint_waitNoFlow;")
 s.execute("TRUCK.ad.trailerModule.isUnloading = false; TRUCK.atTarget = true")
+# TICK-002 at the unload point with load on board
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_unloadPoint; (29000 l)"
 s.execute("TRUCK.atTarget = false; TRUCK.ad.taskModule.activeTask = nil")
+# TICK-002 TICK-003 just standing, for how long, with a hint
 assert s.eval("reason(TRUCK)").startswith("$l10n_AD_wait_standing; (") and s.eval("reason(TRUCK)").endswith("): $l10n_AD_hint_waitStanding;")
 s.execute("TRUCK.ad.stateModule.active = false")
+# TICK-001 switched off: no reason
 assert s.eval("reason(TRUCK)") == ""                                  # switched off
 s.execute("TRUCK.ad.stateModule.active = true")
 # the server sets it for every vehicle once a second
 s.execute("T.reasonTimer = 0; T:updateServer(1000)")
+# TICK-001 the server sets it once a second
 assert s.eval("TRUCK.ad.stateModule.reason").startswith("$l10n_AD_wait_standing;")
 
 # --- messages: a copy of each, once, only own farm's notifications
@@ -109,7 +124,9 @@ s.execute("""
     STRANGER = vehicle('Neighbour', 2); STRANGER.ad.stateModule.active = false
     ADMessagesManager:addNotification(STRANGER, 1, "Driver of Neighbour has reached Mill", 3000)
 """)
+# TICK-011 copied once, own farm only, the pop-ups still show
 assert s.eval("#T.messages") == 2 and s.eval("#SHOWN") == 4               # the pop-ups still all show
+# TICK-011 the copy
 assert s.eval("T.messages[1].text") == "Driver of Truck 1 has reached Silo"
 
 # --- the line: active own vehicles with status and reason, then the messages; old messages drop out
@@ -128,8 +145,11 @@ s.execute("""
     function line(segs) local x = {} for _, sgm in ipairs(segs) do table.insert(x, sgm.text) end return table.concat(x) end
 """)
 text = s.eval("line(SEGMENTS)")
+# TICK-010 the numbers, then the vehicles with task and reason
 assert text.startswith("AutoDrive 2 (1 waiting)     |     Courseplay 1     |     Helpers 1     |     8RX 410: Drive to loading point     |     Truck 1: Drive to unload point  - standing still (20 s)"), text
+# TICK-010 TICK-011 then the messages, not other farms'
 assert "Driver of Truck 1 has reached Silo" in text and "no parking destination" in text and "Neighbour" not in text
+# TICK-011 a warning is yellow
 assert s.eval("SEGMENTS[#SEGMENTS].color == T.COLOR_WARN")
 # --- errors in red: Courseplay info texts (errors red, look-after yellow, the rest white) and AutoDrive vehicles
 # stopped because of an error (red, as long as they stand)
@@ -144,20 +164,30 @@ s.execute("""
     SEGS = T.buildSegments()
     function find(txt) for _, sgm in ipairs(SEGS) do if sgm.text == txt then return sgm end end end
 """)
+# TICK-012 Courseplay errors red
 assert s.eval("find('no path found').color == T.COLOR_ERROR")
+# TICK-012 look-after yellow
 assert s.eval("find('should refuel').color == T.COLOR_WARN")
+# TICK-012 the rest white
 assert s.eval("find('driving to combine').color == T.COLOR_TEXT")
+# TICK-012 the Courseplay vehicle's name
 assert s.eval("find('8RX 310 (Courseplay): ') ~= nil")
+# TICK-013 a vehicle stopped by an error in red
 assert s.eval("find('cannot reach the target').color == T.COLOR_ERROR") and s.eval("find('Tatra: ') ~= nil")
 # a Courseplay vehicle of another farm: not shown
 s.execute("CP.getOwnerFarmId = function() return 2 end; SEGS = T.buildSegments()")
+# TICK-012 other farms' Courseplay vehicles not shown
 assert s.eval("find('no path found')") is None
 # started again: no longer listed as stopped
 s.execute("BROKEN.ad.stateModule.active = true; SEGS = T.buildSegments()")
+# TICK-013 started again: not listed
 assert s.eval("find('cannot reach the target')") is None
 s.execute("BROKEN.ad.stateModule.active = false; ADFleetGui = nil")
 
+# TICK-011 messages stay 3 minutes
+assert s.eval("T.MESSAGE_LIFETIME") == 180000
 s.execute("g_time = g_time + T.MESSAGE_LIFETIME + 1")
+# TICK-011 old messages drop out
 assert "reached Silo" not in s.eval("line(T.buildSegments())")
 
 # --- drawing: a bar at the bottom, the text scrolls left and wraps around; hidden in menus or switched off
@@ -176,30 +206,55 @@ s.execute("""
     T.rebuildTimer = T.REBUILD_INTERVAL; T:update(16)
     T:safeDraw()
 """)
+# TICK-020 full width at the very bottom
 assert s.eval("OVERLAYS") == 1 and s.eval("BAR[2]") == 0 and s.eval("BAR[3]") == 1   # full width, at the very bottom
 first = s.eval("DRAWN[1][1]")
 s.execute("DRAWN = {}; T:update(1000); T:safeDraw()")
+# TICK-020 scrolls left
 assert s.eval("DRAWN[1][1]") < first                                           # moved left
 s.execute("T.offset = T.totalWidth * 3 + 0.01; DRAWN = {}; T:safeDraw()")
+# TICK-020 wraps around
 assert 0 <= s.eval("T.offset") < s.eval("T.totalWidth")                         # wraps around
 assert not s.eval("T.failed")
 s.execute("MENU = true; OVERLAYS = 0; T:safeDraw(); MENU = false; SETTINGS.tickerBar = false; T:safeDraw(); SETTINGS.tickerBar = true")
+# TICK-021 hidden in menus and with the setting off
 assert s.eval("OVERLAYS") == 0
+
+s.execute("g_currentMission = g_currentMission or {}; g_currentMission.hud = {getIsVisible = function() return false end}")
+# TICK-021 hidden while the game's HUD is off
+assert not s.eval("T.isShown()")
+s.execute("g_currentMission.hud = nil")
+assert s.eval("T.isShown()")
+s.execute("MENU = true")
+# TICK-022 its height is kept free while the setting is on, also while a menu hides the bar; none with it off
+assert s.eval("T.getReservedHeight()") == s.eval("T.HEIGHT") and not s.eval("T.isShown()")
+s.execute("MENU = false; SETTINGS.tickerBar = false")
+assert s.eval("T.getReservedHeight()") == 0
+s.execute("SETTINGS.tickerBar = true")
+for f in (("Hud.lua",), ("Gui", "WaypointPanel.lua"), ("Manager", "NodeSelection.lua")):
+    # TICK-022 the HUD, the waypoint panel and the selection menu use it
+    assert "ADTicker.getReservedHeight()" in t.read(os.path.join(t.MOD, "scripts", *f)), f
 
 # --- the reason goes along with the vehicle's state: written last, read back and translated
 state = t.read(os.path.join(t.MOD, "scripts", "Modules", "StateModule.lua")).replace(chr(13), "")
 write = state[state.index("function ADStateModule:doWriteStream"):state.index("function ADStateModule:doReadStream")]
 read = state[state.index("function ADStateModule:doReadStream"):state.index("function ADStateModule:writeStream")]
+# TICK-004 written last
 assert "streamWriteString(streamId, self.waitReason or " in write.split("streamWriteUInt8(streamId, self.actualFarmId)")[1]
+# TICK-004 read back last
 assert "self.waitReason = streamReadString(streamId)" in read.split("self.actualFarmId = streamReadUInt8(streamId)")[1]
+# TICK-004 translated
 assert "self.waitReasonLocalized = AutoDrive.localize(self.waitReason)" in read
 
 # the setting: off until the player switches it on, under a new name so the "on" saved for everyone under showTicker is dropped
 import re as _re
 _settings = t.read(os.path.join(t.MOD, "scripts", "Settings.lua"))
 _block = _re.search(r"AutoDrive\.settings\.tickerBar = \{(.*?)\n\}", _settings.replace("\r\n", "\n"), _re.S).group(1)
+# TICK-021 off until switched on, per player
 assert "values = {false, true}" in _block and "default = 1," in _block and "current = 1," in _block and "isUserSpecific = true" in _block
+# TICK-021 the old name is gone
 assert "AutoDrive.settings.showTicker" not in _settings
+# TICK-021 a row on the Overdrive tab
 assert 'name="tickerBar" id="tickerBar"' in t.read(os.path.join(t.MOD, "gui", "overdriveSettingsPage.xml"))
 
 print("OK: ticker (errors red: Courseplay info texts and AutoDrive vehicles stopped by an error; driver counts AutoDrive / waiting / Courseplay / helpers; why it waits: queue, waypoint, traffic, blocked, loading, not full, tipping, nothing comes out, unload point, standing; messages copied once; line; scrolling; synced reason)")

@@ -175,7 +175,7 @@ end
 -- a pallet stops being waited for this long after the unload started (AutoDrive's AL wait time 0)
 ADUnloadFilter.AL_SETTLE_TIME = 10000
 
--- fill type and litres of a loaded object (pallet: fill units, bale: fill type and level)
+-- fill type and liters of a loaded object (pallet: fill units, bale: fill type and level)
 function ADUnloadFilter.getObjectProduct(object)
     if object == nil then
         return nil, 0
@@ -197,7 +197,7 @@ function ADUnloadFilter.getObjectProduct(object)
     return object.fillType, object.fillLevel or 0
 end
 
--- what is loaded on a Universal Autoload trailer: fill type -> litres
+-- what is loaded on a Universal Autoload trailer: fill type -> liters
 function ADUnloadFilter.getALLoad(trailer)
     local load = {}
     local spec = trailer ~= nil and trailer.spec_universalAutoload or nil
@@ -360,7 +360,7 @@ function ADUnloadFilter.getTargetChoices(marker)
     return choices
 end
 
--- rows for the dialog: {fillType, name, title, litres, selected}, the chosen ones first, then by title
+-- rows for the dialog: {fillType, name, title, liters, selected}, the chosen ones first, then by title
 function ADUnloadFilter.getRows(choices, set)
     local rows = {}
     local listed = {}
@@ -368,7 +368,7 @@ function ADUnloadFilter.getRows(choices, set)
         local name = g_fillTypeManager:getFillTypeNameByIndex(fillType)
         if name ~= nil then
             listed[name] = true
-            -- a choice is litres, or {litres, count} for pallets near the vehicle (load products)
+            -- a choice is liters, or {liters, count} for pallets near the vehicle (load products)
             local litres, count = choice, nil
             if type(choice) == "table" then
                 litres, count = choice.litres, choice.count
@@ -512,7 +512,7 @@ function ADUnloadFilter.getLoadMaterial(trailer, vehicle, fillType)
 end
 
 -- choices for the dialog: pallets and bales near the vehicle or its load target, and what is loaded
--- returns fillType -> {litres, count}
+-- returns fillType -> {liters, count}
 function ADUnloadFilter.getLoadChoices(vehicle)
     local places = {}
     if vehicle.components ~= nil then

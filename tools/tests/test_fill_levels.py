@@ -37,24 +37,30 @@ s.execute("""
 """)
 # the trailer is full of alfalfa: the truck counts as full (the empty wood chip tank does not count)
 s.execute("LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA, TRAILER})")
+# DRIVE-020 the trailer full: the truck counts as full
 assert s.eval("FULL") is True and s.eval("FREE") == 0 and s.eval("CAP") == 86850, (s.eval("FULL"), s.eval("FREE"), s.eval("CAP"))
 # not full yet: not full
 s.execute("TRAILER.fillUnits[1].level = 60000; LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA, TRAILER})")
+# DRIVE-020 not full yet
 assert s.eval("FULL") is False and s.eval("FREE") == 26850
 s.execute("TRAILER.fillUnits[1].level = 86850")
 # wood chips in the tank: it counts (unloading must still see them)
 s.execute("TATRA.fillUnits[3].level = 120; LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA, TRAILER})")
+# DRIVE-020 a tank with something in it counts
 assert s.eval("LEVEL") == 86970 and s.eval("CAP") == 87350
 s.execute("TATRA.fillUnits[3].level = 0")
 # loading wood chips: the tank takes them, it counts
 s.execute("SELECTED = {FillType.WOODCHIPS}; LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA, TRAILER})")
+# DRIVE-020 a tank that takes the product counts
 assert s.eval("CAP") == 87350
 s.execute("SELECTED = {FillType.ALFALFA}")
 # a truck alone (no trailer): its own tanks count as before
 s.execute("IMPLEMENTS = {}; LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA})")
+# DRIVE-020 a truck alone as before
 assert s.eval("CAP") == 500
 s.execute("IMPLEMENTS = {TRAILER}")
 # nothing selected: as before
 s.execute("SELECTED = {}; TATRA.ad.stateModule.getFillType = function() return FillType.UNKNOWN end; LEVEL, CAP, FULL, FREE = AutoDrive.getAllFillLevels({TATRA, TRAILER})")
+# DRIVE-020 nothing chosen as before
 assert s.eval("CAP") == 87350
 print("OK: loading: the truck's own empty tank that cannot take the product does not keep it from being full")

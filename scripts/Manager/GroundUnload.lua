@@ -13,7 +13,7 @@ ADGroundUnload.STAND_STILL = 2
 ADGroundUnload.STALL_TIME = 6000
 -- before the load first runs (the tipper body still rises), wait this long (ms) before moving on
 ADGroundUnload.FIRST_FLOW_TIME = 30000
--- less than this (litres) is "nothing tipped"
+-- less than this (liters) is "nothing tipped"
 ADGroundUnload.MIN_FLOW = 1
 
 function ADGroundUnload.isStandStill(vehicle)

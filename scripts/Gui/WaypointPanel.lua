@@ -1,6 +1,6 @@
 -- Waypoint panel: while a waypoint is selected in the editor (left click), a panel next to the AutoDrive HUD
 -- shows it and changes it: target (create / rename / remove, drive or send a vehicle there, park the vehicle there), side road, the
--- connections to its neighbours (switch or remove), the waypoint actions and the speed zone, and for the road
+-- connections to its neighbors (switch or remove), the waypoint actions and the speed zone, and for the road
 -- it is on (up to the next junctions): speed zone, side road, direction and the tidy-up tools.
 -- Every click is one undo step and goes through the same events as the editor keys. User setting waypointPanel.
 
@@ -16,10 +16,10 @@ ADWaypointPanel.MAX_CONNECTIONS = 6
 ADWaypointPanel.MAX_ROAD = 2000
 -- the height buttons move the waypoint up or down by this much (m)
 ADWaypointPanel.HEIGHT_STEP = 0.5
--- the neighbours are found again after this time (ms); a reverse connection into the waypoint needs a scan
+-- the neighbors are found again after this time (ms); a reverse connection into the waypoint needs a scan
 ADWaypointPanel.REFRESH_TIME = 500
 
--- connection between the waypoint and a neighbour, seen from the waypoint (as ADGraphManager:setConnectionBetween)
+-- connection between the waypoint and a neighbor, seen from the waypoint (as ADGraphManager:setConnectionBetween)
 ADWaypointPanel.OUT = 1
 ADWaypointPanel.IN = 2
 ADWaypointPanel.DUAL = 3
@@ -27,7 +27,7 @@ ADWaypointPanel.REVERSE = 4
 ADWaypointPanel.REVERSE_IN = 5
 ADWaypointPanel.NEXT_DIRECTION = {[1] = 2, [2] = 3, [3] = 4, [4] = 1, [5] = 1}
 
--- Overdrive look (ADHudStyle): panel and button colours as they look on screen (sRGB), text colours linear
+-- Overdrive look (ADHudStyle): panel and button colors as they look on screen (sRGB), text colors linear
 ADWaypointPanel.COLOR_BACKGROUND = ADHudStyle.C.bg
 ADWaypointPanel.COLOR_BUTTON = ADHudStyle.C.chip
 ADWaypointPanel.COLOR_HOVER = ADHudStyle.C.hover
@@ -84,8 +84,8 @@ function ADWaypointPanel.getDirection(wp, neighbour)
     return nil
 end
 
--- neighbours with the connection to each: out, incoming, and reverse connections into the waypoint
--- (those are only in the neighbour's out list, so all waypoints are looked at)
+-- neighbors with the connection to each: out, incoming, and reverse connections into the waypoint
+-- (those are only in the neighbor's out list, so all waypoints are looked at)
 function ADWaypointPanel.findConnections(wp)
     local ids, seen = {}, {}
     local function add(id)
@@ -501,7 +501,7 @@ function ADWaypointPanel.getRows(vehicle, wp)
         local x, _, z = getWorldTranslation(vehicle.components[1].node)
         distance = MathUtil.vector2Length(wp.x - x, wp.z - z)
     end
-    -- height: up or down by half a metre a click (a move, so one undo step, nudges of 10 s merge)
+    -- height: up or down by half a meter a click (a move, so one undo step, nudges of 10 s merge)
     local step = ADWaypointPanel.HEIGHT_STEP
     table.insert(rows, {label = text("AD_wpPanel_height", string.format("%.1f", wp.y)), buttons = {
         choice(string.format("-%.1f", step), false, function() ADGraphManager:moveWayPoint(wp.id, wp.x, wp.y - step, wp.z, wp.flags) end),
@@ -744,7 +744,7 @@ function ADWaypointPanel:draw(vehicle, hud)
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
 
-    -- the neighbour under the mouse: a line from the waypoint to it
+    -- the neighbor under the mouse: a line from the waypoint to it
     if self.hoveredConnection ~= nil then
         local other = ADGraphManager:getWayPointById(self.hoveredConnection)
         if other ~= nil then

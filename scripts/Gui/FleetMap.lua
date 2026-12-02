@@ -1,6 +1,6 @@
--- Fleet on the map: the AutoDrive vehicles of the player's farm on the big map (ESC > Map), a coloured
+-- Fleet on the map: the AutoDrive vehicles of the player's farm on the big map (ESC > Map), a colored
 -- square with the driver name: green driving, yellow switched on but standing, red stopped with a warning
--- or error, grey idle. User setting showFleetOnMap.
+-- or error, gray idle. User setting showFleetOnMap.
 
 ADFleetMap = {}
 

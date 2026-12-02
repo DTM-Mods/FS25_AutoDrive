@@ -6,7 +6,7 @@ highlighted. Faster: a button image is switched only when its state changes, the
 names shortened only when they change. Colours: new defaults, a saved colour still at its old default gets the new
 one. The panels next to the HUD use the same style."""
 import os
-from lupa.lua55 import LuaRuntime
+from lupa.lua51 import LuaRuntime
 import hud_style_stub
 
 MOD = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -105,42 +105,62 @@ def rects():
 # the panel: shadow, body in the background colour, a line along the top in the header colour
 s.execute("ROUND_RECTS = {}; BG:onDraw(VEHICLE, 1)")
 r = rects()
+# HUD-001 shadow, body, top line
 assert len(r) == 3, r
+# HUD-001 the body in the background color
 assert s.eval("ROUND_RECTS[2].color == AutoDrive.currentColors.ad_color_background")
+# HUD-001 the top line in the header color
 assert s.eval("ROUND_RECTS[3].color == AutoDrive.currentColors.ad_color_header")
 top = r[1 + 1]["y"] + r[1 + 1]["h"]
+# HUD-001 the line along the top of the body
 assert abs(r[2]["y"] + r[2]["h"] - top) < 1e-9 and r[2]["w"] < r[1]["w"] and r[0]["w"] > r[1]["w"]
+# HUD-001 the old square background is not drawn
 assert s.eval("BG.ov.renders") == 0   # the old square background is not drawn
 
 # the header: a title bar: the title large and bold at the top, the details in grey on the line below, split by dots;
 # the header's square bar is not drawn
 s.execute("TEXTS = {}; HEADER:onDraw(VEHICLE, 1)")
 texts = [dict(t.items()) for t in s.eval("TEXTS").values()]
+# HUD-002 title and details
 assert len(texts) == 2, texts
+# HUD-002 the title large and bold
 assert texts[0]["text"] == "AutoDrive Overdrive" and texts[0]["bold"] and abs(texts[0]["size"] - 0.0165) < 1e-9, texts
+# HUD-002 the details: version and mode, not bold
 assert texts[1]["text"] == "3.0.1.4-od.64 · Drive to" and not texts[1]["bold"] and abs(texts[1]["size"] - 0.0115) < 1e-9, texts
+# HUD-002 below the title, inside the bar
 assert texts[1]["y"] < texts[0]["y"] and texts[1]["y"] > 0.48, texts      # below the title, inside the bar
+# HUD-002 the title inside the bar
 assert texts[0]["y"] + texts[0]["size"] <= 0.48 + 0.046 + 1e-9                # the title inside the bar's top
+# HUD-002 the details in gray
 assert tuple(texts[1]["color"].values()) == tuple(s.eval("ADHudStyle.linear(ADHudStyle.C.muted)").values())
+# HUD-002 the old header bar is not drawn
 assert s.eval("HEADER.ov.renders") == 0
 # the header button sits on the title line
 title_mid = texts[0]["y"] + texts[0]["size"] / 2
+# HUD-003 the header button on the title line
 assert abs(s.eval("HB.position.y + HB.size.height / 2") - title_mid) < 1e-9
 # wrapped again only when the text changes: no measuring on unchanged frames
 s.execute("WIDTH_CALLS = 0; HEADER:onDraw(VEHICLE, 1); HEADER:onDraw(VEHICLE, 1)")
+# HUD-004 not wrapped again without a change
 assert s.eval("WIDTH_CALLS") == 0, s.eval("WIDTH_CALLS")
 s.execute("TASK = 'Driving to a very long target name ' .. string.rep('x', 120); WIDTH_CALLS = 0; TEXTS = {}; HEADER:onDraw(VEHICLE, 1)")
+# HUD-004 wrapped on a change
 assert s.eval("WIDTH_CALLS") > 0 and s.eval("#HEADER.wrappedLines") > 1
 # more lines: the title and the header button move up together, the details go down line by line
 texts = [dict(t.items()) for t in s.eval("TEXTS").values()]
 extra = s.eval("HEADER.extraHeight")
+# HUD-004 the title moves up
 assert extra > 0 and abs(texts[0]["y"] + texts[0]["size"] / 2 - (title_mid + extra)) < 1e-9
+# HUD-004 the header button with it
 assert abs(s.eval("HB.position.y + HB.size.height / 2") - (title_mid + extra)) < 1e-9 and s.eval("HB.ov.y") == s.eval("HB.position.y")
+# HUD-004 the details go down
 assert all(texts[k + 1]["y"] < texts[k]["y"] for k in range(1, len(texts) - 1))
 # the panel grows upwards with the extra lines
 s.execute("ROUND_RECTS = {}; BG:onDraw(VEHICLE, 1)")
+# HUD-004 the panel grows
 assert abs(rects()[1]["h"] - (0.2 + s.eval("HEADER.extraHeight"))) < 1e-9 and s.eval("HEADER.extraHeight") > 0
 s.execute("TASK = nil; HEADER:onDraw(VEHICLE, 1)")
+# HUD-004 back to one line
 assert s.eval("HEADER.extraHeight") == 0 and s.eval("HB.position.y") == s.eval("HB.headerBaseY")
 
 # the title ends before the leftmost header button shown: undo / redo (editor only) are drawn under it otherwise
@@ -161,18 +181,48 @@ def title_width(t):
 
 
 t = title_after(0.89)           # room 0.0806 for 0.0784: the full title
+# HUD-005 room enough: the full title
 assert t["text"] == "AutoDrive Overdrive" and abs(t["size"] - 0.0165) < 1e-9, t
 t = title_after(0.88)           # a bit less room: the full title a little smaller, on the same middle line
+# HUD-005 less room: a little smaller
 assert t["text"] == "AutoDrive Overdrive" and 0.0165 * 0.8 <= t["size"] < 0.0165, t
+# HUD-005 before the button, on the same line
 assert t["x"] + title_width(t) <= 0.88 + 1e-9 and abs(t["y"] + t["size"] / 2 - title_mid) < 1e-9, t
 t = title_after(0.85)           # far less room: the short title
+# HUD-005 far less room: the short title
 assert t["text"] == "AutoDrive" and t["x"] + title_width(t) <= 0.85 + 1e-9, t
 t = title_after(0.815)          # even the short title too long: smaller
+# HUD-005 smaller still
 assert t["text"] == "AutoDrive" and t["x"] + title_width(t) <= 0.815 + 1e-9, t
 # undo / redo hidden (editor off): the full title again; measured only when the room changes
 s.execute("UNDO.isVisible = false; TEXTS = {}; HEADER:onDraw(VEHICLE, 1); WIDTH_CALLS = 0; HEADER:onDraw(VEHICLE, 1)")
+# HUD-005 measured only when the room changes
 assert s.eval("TEXTS[1].text") == "AutoDrive Overdrive" and s.eval("WIDTH_CALLS") == 0
 s.execute("AutoDrive.Hud.headerButtons = {HB}")
+
+# the undo and redo icons: only in the editor, grayed out (state 2) when there is nothing to undo or redo
+s.execute("""
+    UNDOB = ADHudButton:new(0.9, 0.48, 0.0135, 0.024, "input_undo", nil, nil, nil, nil, nil, nil, nil, "", 1, false)
+    REDOB = ADHudButton:new(0.92, 0.48, 0.0135, 0.024, "input_redo", nil, nil, nil, nil, nil, nil, nil, "", 1, false)
+    AVAIL = {true, false}
+    ADUndoManager = {getClientAvailability = function() return AVAIL[1], AVAIL[2] end, requestPreview = function(self, held) PREVIEW = {held} end}
+    EDITOR_ON = false
+    AutoDrive.isEditorModeEnabled = function() return EDITOR_ON end
+    US1 = UNDOB:getNewState(VEHICLE); UV1 = UNDOB.isVisible
+    EDITOR_ON = true
+    US2, RS2 = UNDOB:getNewState(VEHICLE), REDOB:getNewState(VEHICLE); UV2 = UNDOB.isVisible
+    AVAIL = {false, true}
+    US3, RS3 = UNDOB:getNewState(VEHICLE), REDOB:getNewState(VEHICLE)
+    UNDOB.isVisible = true
+    PREVIEW = nil; RIGHT = UNDOB:act(VEHICLE, 0.9, 0.48, false, true, 3)
+    AutoDrive.isEditorModeEnabled = function() return false end
+""")
+# HUD-007 not shown outside the editor
+assert s.eval("UV1") is False and s.eval("UV2") is True
+# HUD-007 lit when there is something to undo / redo, grayed out otherwise
+assert (s.eval("US2"), s.eval("RS2")) == (1, 2) and (s.eval("US3"), s.eval("RS3")) == (2, 1)
+# HUD-007 a right click on the undo icon shows the preview
+assert s.eval("RIGHT") is True and s.eval("PREVIEW[1]") is False
 
 # a button: on a chip, image moved inside once; green tint when on; lighter under the mouse; image switched only on changes
 s.execute("""
@@ -180,17 +230,24 @@ s.execute("""
     ADHudButton.getNewState = function(self, vehicle) return ACTIVE and 2 or 1 end
     ROUND_RECTS = {}; SLICE_SETS = 0; START:onDraw(VEHICLE, 1)
 """)
+# HUD-010 on a chip
 assert len(rects()) == 1 and s.eval("ROUND_RECTS[1].color == ADHudStyle.C.chip")
+# HUD-010 the image inside the chip
 assert s.eval("START.ov.w") < s.eval("START.size.width") and s.eval("START.ov.x") > s.eval("START.position.x")
+# HUD-010 the image set once
 assert s.eval("SLICE_SETS") == 1 and s.eval("START.ov.renders") == 1
 s.execute("ov_x = START.ov.x; ROUND_RECTS = {}; SLICE_SETS = 0; START:onDraw(VEHICLE, 1); START:onDraw(VEHICLE, 1)")
+# HUD-010 not switched again without a change
 assert s.eval("SLICE_SETS") == 0 and s.eval("START.ov.x") == s.eval("ov_x")
 s.execute("ACTIVE = true; ROUND_RECTS = {}; START:onDraw(VEHICLE, 1)")
+# HUD-010 green when on
 assert s.eval("SLICE_SETS") == 1 and len(rects()) == 2 and s.eval("ROUND_RECTS[2].color == ADHudStyle.C.accent")
 s.execute("g_lastMousePosX, g_lastMousePosY = 0.811, 0.311; ROUND_RECTS = {}; START:onDraw(VEHICLE, 1)")
+# HUD-010 lighter under the mouse
 assert s.eval("ROUND_RECTS[1].color == ADHudStyle.C.hover") and s.eval("ROUND_RECTS[2].color == ADHudStyle.C.accentHover")
 # the mouse not shown for AutoDrive: no hover
 s.execute("MOUSE = false; ROUND_RECTS = {}; START:onDraw(VEHICLE, 1); MOUSE = true")
+# HUD-010 no hover without the mouse
 assert s.eval("ROUND_RECTS[1].color == ADHudStyle.C.chip")
 s.execute("ACTIVE = false")
 # a header button: flat, a round spot only under the mouse, image not moved
@@ -198,8 +255,10 @@ s.execute("""
     CLOSE = ADHudButton:new(0.95, 0.48, 16 / 1920, 16 / U, "input_toggleHud", nil, nil, nil, nil, nil, nil, nil, "", 1, true):setFlat()
     g_lastMousePosX, g_lastMousePosY = 0, 0; ROUND_RECTS = {}; CLOSE:onDraw(VEHICLE, 1)
 """)
+# HUD-011 flat
 assert len(rects()) == 0 and s.eval("CLOSE.ov.x") == 0.95
 s.execute("g_lastMousePosX, g_lastMousePosY = 0.9502, 0.4802; ROUND_RECTS = {}; CLOSE:onDraw(VEHICLE, 1); g_lastMousePosX, g_lastMousePosY = 0, 0")
+# HUD-011 a round spot under the mouse
 assert len(rects()) == 1 and s.eval("ROUND_RECTS[1].color == ADHudStyle.C.hover")
 
 # a yes / no setting on the HUD: green chip when yes
@@ -207,8 +266,10 @@ s.execute("""
     FRUIT = ADHudSettingsButton:new(0.82, 0.31, 32 / 1920, 32 / U, "avoidFruit", "tip", 1, true)
     SETTINGS.avoidFruitState = 2; ROUND_RECTS = {}; FRUIT:onDraw(VEHICLE, 1)
 """)
+# HUD-012 yes: green
 assert len(rects()) == 2 and s.eval("ROUND_RECTS[2].color == ADHudStyle.C.accent")
 s.execute("SETTINGS.avoidFruitState = 1; ROUND_RECTS = {}; FRUIT:onDraw(VEHICLE, 1)")
+# HUD-012 no: plain
 assert len(rects()) == 1
 
 # speed and loop counter on chips, the counter green while it counts
@@ -221,6 +282,7 @@ s.execute("""
     ADHudCounterButton.getNewState = function() return ADHudCounterButton.STATE_ACTIVE, 3 end
     LOOP:onDraw(VEHICLE, 1)
 """)
+# HUD-012 speed and counter on chips, the counter green
 assert len(rects()) == 3 and s.eval("TEXTS[1].text") == "40" and s.eval("ROUND_RECTS[3].color == ADHudStyle.C.accent")
 
 # a drop-down list: a rounded field; opened, a panel with the row under the mouse highlighted
@@ -244,8 +306,10 @@ s.execute("""
     LIST.getListElementByDisplayIndex = function(self, vehicle, i) return ENTRIES[i] end
     ROUND_RECTS = {}; LIST:onDraw(VEHICLE, 1)
 """)
+# HUD-013 a rounded field, the old background not drawn
 assert len(rects()) == 1 and s.eval("ROUND_RECTS[1].color == ADHudStyle.C.surface") and s.eval("LIST.ovBG.renders") == 0
 s.execute("g_lastMousePosX, g_lastMousePosY = 0.83, 0.405; ROUND_RECTS = {}; LIST:onDraw(VEHICLE, 1); g_lastMousePosX, g_lastMousePosY = 0, 0")
+# HUD-013 lighter under the mouse
 assert s.eval("ROUND_RECTS[1].color == ADHudStyle.C.hover")
 s.execute("""
     SETTINGS.useFolders = false
@@ -254,31 +318,44 @@ s.execute("""
 """)
 r = rects()
 # shadow + panel, then one highlight: the hovered row (hovered 2 = the 2nd entry, 'Field 12')
+# HUD-013 an opened list: shadow, panel, the hovered row
 assert len(r) == 3 and s.eval("ROUND_RECTS[2].color == ADHudStyle.C.surface") and s.eval("ROUND_RECTS[3].color == ADHudStyle.C.hover"), r
 field = [dict(t.items()) for t in s.eval("TEXTS").values() if dict(t.items())["text"] == "Field 12"][0]
+# HUD-013 the highlight on the hovered row
 assert r[2]["y"] < s.eval("LIST:getTextPositionByDisplayIndex(3, 1).y") + 0.009 < r[2]["y"] + r[2]["h"]
+# HUD-013 the hover text color
 assert tuple(field["color"].values()) == tuple(s.eval("AutoDrive.currentColors.ad_color_hudTextHover").values())
 # list names are shortened once, then taken from the cache
 s.execute("LINE_LENGTH_CALLS = 0; LIST:onDraw(VEHICLE, 1); LIST:onDraw(VEHICLE, 1)")
+# HUD-013 names from the cache
 assert s.eval("LINE_LENGTH_CALLS") == 0
 
 # colours: a saved colour still at the old default is the player's old default, not their choice
 s.execute(read("scripts", "XML.lua")[read("scripts", "XML.lua").index("function AutoDrive.isPreviousHudColor"):].split("\nend\n")[0] + "\nend\n")
+# HUD-020 the old background default
 assert s.eval("AutoDrive.isPreviousHudColor('ad_color_background', 0, 0, 0, 0.67)") is True
+# HUD-020 the old header default
 assert s.eval("AutoDrive.isPreviousHudColor('ad_color_header', 0.171, 0.323, 0, 1)") is True
+# HUD-020 a changed color is kept
 assert s.eval("AutoDrive.isPreviousHudColor('ad_color_background', 0.2, 0, 0, 0.67)") is False
+# HUD-020 another color is kept
 assert s.eval("AutoDrive.isPreviousHudColor('ad_color_markerText', 0.5, 1, 0.5, 1)") is False
 xml = read("scripts", "XML.lua")
+# HUD-020 used when the settings are read
 assert "if not AutoDrive.isPreviousHudColor(color, red, green, blue, alpha) then" in xml
 
 # wiring: sourced right after the generic element; header buttons flat; the HUD keeps its header element
 reg = read("register.lua")
+# HUD-021 loaded right after the generic element
 assert reg.index("scripts/Hud/HudStyle.lua") == reg.index("scripts/Hud/GenericHudElement.lua") + len("scripts/Hud/GenericHudElement.lua") + len('", g_currentModDirectory))\nsource(Utils.getFilename("')
 hud = read("scripts", "Hud.lua")
+# HUD-021 flat header buttons, header height
 assert hud.count(":setFlat())") == 4 and hud.count("addHeaderButton(ADHudButton:new(") == 4 and "AutoDriveHud.defaultHeaderHeight = 0.046" in hud and "self.rowHeader + self.headerHeight - self.posY + self.gapHeight" in hud and "self.headerElement = ADHudIcon:new(" in hud
+# HUD-021 the round corner texture
 assert os.path.getsize(os.path.join(MOD, "textures", "hud_circle.dds")) == 16512
 # the panels next to the HUD in the same look
 for f in (("Gui", "WaypointPanel.lua"), ("Manager", "NodeSelection.lua"), ("Manager", "RouteMarkers.lua")):
+    # HUD-021 the panels in the same style
     assert "ADHudStyle." in read("scripts", *f), f
 
 print("OK: HUD in CourseCorrect's look (panel with shadow and top line, title bold + grey details, buttons on chips: hover, "

@@ -32,8 +32,11 @@ s.execute("""
     sample(20, 0); sample(20.2, 0) -- standing (0.2 m/s)
     sample(5000, 0)             -- teleport: no distance, counts as standing
 """)
+# STATS-001 distance of the driving samples only, not the teleport
 assert abs(s.eval("STATS.distance") - 20.2) < 1e-9, s.eval("STATS.distance")
+# STATS-001 drive and wait time
 assert s.eval("STATS.driveTime") == 2000 and s.eval("STATS.waitTime") == 3000, (s.eval("STATS.driveTime"), s.eval("STATS.waitTime"))
+# STATS-002 counted on the day too
 assert s.eval("STATS.days[10].driveTime") == 2000 and abs(s.eval("STATS.days[10].distance") - 20.2) < 1e-9
 
 # --- unloading wheat: 20000 l in steps, then quiet -> one delivery, litres per fill type
@@ -41,19 +44,25 @@ s.execute("""
     sample(5000, 20000, nil, "WHEAT"); sample(5000, 15000, nil, "WHEAT"); sample(5000, 8000, nil, "WHEAT"); sample(5000, 0)
     sample(5000, 0); sample(5000, 0)
 """)
+# STATS-003 not quiet long enough yet
 assert s.eval("STATS.loads") == 0  # not quiet long enough yet
 s.execute("sample(5000, 0)")
+# STATS-003 one delivery after 3 quiet samples
 assert s.eval("STATS.loads") == 1 and s.eval("STATS.unloaded") == 20000
+# STATS-002 STATS-003 per fill type and day
 assert s.eval("STATS.fillTypes.WHEAT") == 20000 and s.eval("STATS.days[10].fillTypes.WHEAT") == 20000
 # loading (fill goes up) is no delivery, a tiny drop neither
 s.execute("""
     sample(5000, 18000, nil, "BARLEY"); sample(5000, 17999.5, nil, "BARLEY")
     for i = 1, 4 do sample(5000, 17999.5, nil, "BARLEY") end
 """)
+# STATS-004 loading and a tiny drop are not counted
 assert s.eval("STATS.loads") == 1 and s.eval("STATS.unloaded") == 20000
 # a small partial unload (200 l of a 20000 l trailer) is counted as amount, not as a delivery
 s.execute("sample(5000, 17799.5, nil, 'BARLEY'); for i = 1, 4 do sample(5000, 17799.5, nil, 'BARLEY') end")
+# STATS-004 a small partial unload: amount, no delivery
 assert s.eval("STATS.loads") == 1 and abs(s.eval("STATS.unloaded") - 20200) < 1e-6
+# STATS-004 the amount per fill type
 assert abs(s.eval("STATS.fillTypes.BARLEY") - 200) < 1e-6
 
 # --- days: day 12 is a new day, day 3 is dropped when day 12 starts (more than 7 days back)
@@ -63,17 +72,24 @@ s.execute("""
     TR = {}  -- a new drive, like after AutoDrive was stopped and started again
     sample(5000, 1500, 1600, "WHEAT"); sample(5000, 1100, 1600, "WHEAT"); for i = 1, 4 do sample(5000, 1100, 1600, "WHEAT") end
 """)
+# STATS-010 days more than 7 back are dropped
 assert s.eval("STATS.days[3]") is None
+# STATS-003 a quarter of a small trailer is a delivery
 assert s.eval("STATS.loads") == 2 and s.eval("STATS.days[12].loads") == 1 and s.eval("STATS.days[10].loads") == 1
 today = s.eval("ADStatistics.getPeriod(STATS, ADStatistics.PERIOD_TODAY, 12)")
 week = s.eval("ADStatistics.getPeriod(STATS, ADStatistics.PERIOD_WEEK, 12)")
+# STATS-010 today
 assert today.loads == 1 and today.fillTypes.WHEAT == 400
+# STATS-010 the last 7 days
 assert week.loads == 2 and week.fillTypes.WHEAT == 20400
+# STATS-010 nothing in the last 7 days
 assert s.eval("ADStatistics.getPeriod(STATS, ADStatistics.PERIOD_WEEK, 20).loads") == 0  # all older than 7 days
+# STATS-010 total
 assert s.eval("ADStatistics.getPeriod(STATS, ADStatistics.PERIOD_TOTAL, 12).loads") == 2
 
 # --- income: best selling point (1.2 for wheat) else the base price (0.4 for barley)
 income = s.eval("ADStatistics.getIncome(STATS)")
+# STATS-011 the best selling price, else the base price
 assert abs(income - (20400 * 1.2 + 200 * 0.4)) < 1e-6, income
 
 # --- text
@@ -83,8 +99,10 @@ s.execute("""
     REC.fillTypes = {WHEAT = 200000, BARLEY = 145600}
 """)
 text = s.eval("ADStatistics.getText(REC)")
+# STATS-012 the text
 assert text == ("123.5 km  |  driving 5:20 h  |  waiting 1:10 h (18%)  |  deliveries: 12  |  345600 l unloaded"
                 "  |  Wheat 200000 l, Barley 145600 l  |  about 298240 $"), text
+# STATS-012 no statistics: zeros
 assert s.eval("ADStatistics.getText(nil)").startswith("0.0 km")
 
 # --- savegame round trip, with days and fill types
@@ -97,9 +115,13 @@ s.execute("""
     ADStatistics.loadFromXML(V3, XML, "v(1).AutoDrive")   -- old savegame without statistics
     ADStatistics.saveToXML(V3, XML, "v(1).AutoDrive")     -- nothing counted: nothing written
 """)
+# STATS-020 read back the same
 assert s.eval("ADStatistics.getText(V2.ad.stats)") == s.eval("ADStatistics.getText(STATS)")
+# STATS-020 days and fill types
 assert s.eval("V2.ad.stats.days[12].fillTypes.WHEAT") == 400 and s.eval("V2.ad.stats.days[10].loads") == 1
+# STATS-020 an old savegame without statistics
 assert s.eval("V3.ad.stats") is None
+# STATS-020 nothing counted: nothing written
 assert s.eval("XML.values['v(1).AutoDrive.statistics#loads']") is None
 
 # --- event: client request -> server reply with all vehicles; reset; reply applied on the client
@@ -123,11 +145,15 @@ s.execute("""
     local received = AutoDriveStatisticsEvent.emptyNew()
     received:readStream(1, nil)
 """)
+# STATS-030 only vehicles with statistics are sent
 assert s.eval("#SENT[1].entries") == 1
+# STATS-030 the client has the same numbers
 assert s.eval("ADStatistics.getText(CV1.ad.stats)") == s.eval("ADStatistics.getText(STATS)")
+# STATS-030 days and fill types
 assert s.eval("CV1.ad.stats.days[12].fillTypes.WHEAT") == 400
 s.execute("""
     AutoDriveStatisticsEvent.new(AutoDriveStatisticsEvent.TYPE_RESET, nil, SV1):run({sendEvent = function(self, ev) RESET_REPLY = ev end})
 """)
+# STATS-031 reset to zero and answered
 assert s.eval("SV1.ad.stats.loads") == 0 and s.eval("RESET_REPLY.eventType") == 2
 print("OK: statistics (distance, drive / wait time, deliveries, per fill type and day, income, savegame, event, text)")

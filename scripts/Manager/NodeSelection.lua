@@ -17,7 +17,7 @@ ADNodeSelection.ON_GROUND = 0.5        -- closer than this to the ground: a move
 ADNodeSelection.COLOR_BOX = {1, 0.65, 0, 0.12}
 ADNodeSelection.COLOR_BORDER = {1, 0.65, 0, 0.9}
 ADNodeSelection.COLOR_TEXT = {1, 0.65, 0, 1}
--- the menu in the Overdrive look (ADHudStyle, colours as they look on screen)
+-- the menu in the Overdrive look (ADHudStyle, colors as they look on screen)
 ADNodeSelection.COLOR_BACKGROUND = ADHudStyle.C.bg
 ADNodeSelection.COLOR_BUTTON = ADHudStyle.C.chip
 ADNodeSelection.COLOR_HOVER = ADHudStyle.C.hover

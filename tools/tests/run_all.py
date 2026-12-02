@@ -1,7 +1,7 @@
-"""Runs all undo / redo tests outside the game (needs: pip install lupa).
+"""Runs all offline tests outside the game (needs: pip install lupa).
 
-The mod code is loaded into a Lua runtime with stubs for the game API, see stubs.lua.
-Lupa ships Lua 5.4/5.5 while the game runs Lua 5.1, so syntax is checked separately with luac5.1 in CI.
+The mod code is loaded into lupa's Lua 5.1 runtime (the game's Lua) with stubs for the game API, see stubs.lua.
+The tests name the requirements of docs/specs they check.
 
 usage: python tools/tests/run_all.py [seeds]   (default 100 random runs)
 """
@@ -10,12 +10,14 @@ import subprocess
 import sys
 import time
 
+sys.dont_write_bytecode = True
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def run(*args):
     start = time.time()
-    result = subprocess.run([sys.executable, *args], cwd=HERE, capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run([sys.executable, "-B", *args], cwd=HERE, capture_output=True, text=True, encoding="utf-8")
     output = (result.stdout + result.stderr).strip()
     last_line = output.splitlines()[-1] if output else ""
     status = "ok  " if result.returncode == 0 else "FAIL"
@@ -72,6 +74,12 @@ def main():
         run("test_go_around.py"),
         run("test_end_of_row_wait.py"),
         run("test_unloader_sim.py"),
+        run("test_catch_front_safety.py"),
+        run("test_folders.py"),
+        run("test_keys_package.py"),
+        run("test_unloader_rules.py"),
+        run("test_overdrive_wiring.py"),
+        run("test_fleet_gui.py"),
     ]
     if not all(results):
         sys.exit(1)

@@ -71,18 +71,23 @@ L = s.eval
 # 1. the photo: truck diagonally behind-left, chase spot behind, harvester standing, nothing falling in
 s.execute("""FLOW = 0; GOAROUND = nil; DROVE = false; REVERSED = false
     TK = task(truck(-5, -14), AutoDrive.CHASEPOS_REAR, 0, -51); run(TK, 9000)""")
+# HARV-032 behind a standing harvester: holds still
 check("behind a standing harvester: holds still (no chasing the rear spot)", L("STOPS > 0 and not DROVE and not REVERSED"))
+# HARV-032 not sent round before 10 s
 check("not sent round before 10 s", L("GOAROUND == nil"))
 s.execute("run(TK, 1500)")
+# HARV-032 after 10 s: round the harvester
 check("after 10 s: drives round the harvester", L("GOAROUND == COMBINE"))
 
 # 2. beside it on the pipe side, under the pipe, crop falling in: never sent round
 s.execute("""FLOW = 1; GOAROUND = nil
     TK = task(truck(-6, 0), AutoDrive.CHASEPOS_LEFT, -6, 0); PIPE = -1""")
 s.execute("AutoDrive.getPipeSide = function() return -1 end; run(TK, 30000)")
+# HARV-032 beside the pipe with crop falling in: stays
 check("beside the pipe with crop falling in: stays", L("GOAROUND == nil"))
 # beside the pipe, nothing falling: the creep along the trailer handles it, not the go-round
 s.execute("FLOW = 0; TK = task(truck(-6, 0), AutoDrive.CHASEPOS_LEFT, -6, 0); TK.getCreepTrailer = function() return nil end; run(TK, 30000)")
+# HARV-032 beside the pipe, nothing falling: the trailer is moved first
 check("beside the pipe, nothing falling: no go-round (creep handles it)", L("GOAROUND == nil"))
 
 # od.62: A ahead of the pipe, lined up sideways: after 8 s it creeps (backs) the trailer under the pipe, no go-round
@@ -92,8 +97,10 @@ s.execute("""FLOW = 0; GOAROUND = nil; CREPT = false
     TK.isPipeOverTrailerSideways = function() return true end
     TK.creepUnderPipe = function() CREPT = true end
     run(TK, 7000)""")
+# HARV-032 not before 8 s
 check("od.62 ahead of the pipe, lined up: nothing before 8 s", L("not CREPT and GOAROUND == nil"))
 s.execute("run(TK, 1500)")
+# HARV-032 after 8 s the trailer is moved under the pipe
 check("od.62 ahead of the pipe, lined up: after 8 s moves the trailer under it", L("CREPT and GOAROUND == nil"))
 # od.62: behind the harvester in its pipe lane, lined up: pulls forward (creep), not sent round
 s.execute("""FLOW = 0; GOAROUND = nil; CREPT = false
@@ -101,6 +108,7 @@ s.execute("""FLOW = 0; GOAROUND = nil; CREPT = false
     TK.isPipeOverTrailerSideways = function() return true end
     TK.creepUnderPipe = function() CREPT = true end
     run(TK, 20000)""")
+# HARV-032 behind in the pipe lane: pulls forward
 check("od.62 behind it in the pipe lane: pulls forward, no go-round", L("CREPT and GOAROUND == nil"))
 # od.62: B level with the pipe but too far out: no creep, round the harvester after 8 s
 s.execute("""FLOW = 0; GOAROUND = nil; CREPT = false; ROUND_SIDE = nil
@@ -108,8 +116,10 @@ s.execute("""FLOW = 0; GOAROUND = nil; CREPT = false; ROUND_SIDE = nil
     TK.isPipeOverTrailerSideways = function() return false end
     TK.creepUnderPipe = function() CREPT = true end
     run(TK, 7000)""")
+# HARV-032 too far out: not before 8 s
 check("od.62 too far out: not before 8 s", L("GOAROUND == nil"))
 s.execute("run(TK, 1500)")
+# HARV-032 too far out: round the harvester, no creep
 check("od.62 too far out: round the harvester after 8 s, no creep", L("GOAROUND == COMBINE and not CREPT and ROUND_SIDE == -1"))
 # od.62: crept both ways along the trailer and still nothing: round the harvester
 s.execute("""FLOW = 0; GOAROUND = nil
@@ -117,6 +127,7 @@ s.execute("""FLOW = 0; GOAROUND = nil
     TK.isPipeOverTrailerSideways = function() return true end
     TK.creepUnderPipe = function(self) self.creepDone = true end
     run(TK, 12000)""")
+# HARV-032 the trailer moved and still nothing: round the harvester
 check("od.62 trailer moved past the pipe, still nothing: round the harvester", L("GOAROUND == COMBINE"))
 
 # od.62: the multi-leg drive round: next leg on arrival, gives up when the harvester rolls
@@ -128,16 +139,21 @@ s.execute("""V = truck(0, 30); V.ad.taskModule = {setCurrentTaskFinished = funct
     MT.legs = {{target = {x = 10, y = 0, z = 0}, direction = {x = 0, z = -1}}, {target = {x = 0, y = 0, z = -31}, direction = {x = 0, z = 1}}}
     MT.state = MoveClearOfHarvesterTask.STATE_DRIVING; MT.elapsed = 0; FIN = false
     MT:update(16)""")
+# HARV-032 the next leg on arrival
 check("od.62 go round: first leg reached -> plans the next", L("PLANNED.x == 10 and #MT.legs == 1 and not FIN"))
 s.execute("COMBINE.lastSpeedReal = 0.002; FIN = false; MOVE = nil; MT:update(16); COMBINE.lastSpeedReal = 0")
+# HARV-032 the harvester rolls: gives up
 check("od.62 go round: harvester rolls -> stops and gives up", L("FIN and MOVE == 'done'"))
 
 # 3. beside the harvester but on the wrong side / behind its tail: not 'beside the pipe'
 s.execute("TK = task(truck(6, 0), AutoDrive.CHASEPOS_REAR, 0, -51)")
+# HARV-032 the other side is not beside the pipe
 check("other side: not beside the pipe", L("TK:isBesidePipeSide() == false"))
 s.execute("TK = task(truck(-6, -14), AutoDrive.CHASEPOS_REAR, 0, -51)")
+# HARV-032 behind the tail is not beside the pipe
 check("behind the tail on the pipe side: not beside the pipe", L("TK:isBesidePipeSide() == false"))
 s.execute("TK = task(truck(-6, -8), AutoDrive.CHASEPOS_REAR, 0, -51)")
+# HARV-032 level with the tail is beside
 check("front level with the tail on the pipe side: beside", L("TK:isBesidePipeSide() == true"))
 
 # 4. the harvester rolls: the timer starts over
@@ -149,21 +165,26 @@ s.execute("""AutoDrive.getPipeSide = function() return 1 end; FLOW = 0; GOAROUND
 s.execute("""COMBINE.lastSpeedReal = 0.002
     local ok = pcall(function() TK:updatePipeLock(100) end)
     COMBINE.lastSpeedReal = 0""")
+# HARV-032 the harvester rolls: the timer starts again
 check("harvester rolls: timer reset", L("TK.goAroundTime == 0"))
 
 # 5. done only when the whole train has cleared the harvester (5 m outside its outline)
 s.execute("""AutoDrive.getAllUnits = function(v) return {v}, 1 end
     V = truck(0, -36)""")
+# HARV-032 25 m behind the tail: clear
 check("25 m behind the tail: clear", L("MoveClearOfHarvesterTask.isClearOf(V, COMBINE)"))
 s.execute("POS['t'] = {-6, -8}")
+# HARV-032 beside it: not clear
 check("beside it: not clear", L("not MoveClearOfHarvesterTask.isClearOf(V, COMBINE)"))
 s.execute("""V = truck(0, -36); MT = MoveClearOfHarvesterTask:new(V, {x = 0, y = 0, z = -31}, {x = 0, z = 1}, false)
     MT.harvester = COMBINE; MT.state = MoveClearOfHarvesterTask.STATE_DRIVING; MT.elapsed = 0
     V.ad.drivePathModule = {isTargetReached = function() return true end}
     V.ad.taskModule = {setCurrentTaskFinished = function() end}
     MOVE = nil; MT:update(16)""")
+# HARV-032 arrived clear: done
 check("arrived clear: move done", L("MOVE == 'done'"))
 s.execute("POS['t'] = {-6, -8}; MOVE = nil; MT:update(16)")
+# HARV-032 arrived not clear: failed
 check("arrived but not clear: counted as failed", L("MOVE == 'failed'"))
 
 # 6. path finder held to the field: no fallback that leaves it
@@ -180,6 +201,7 @@ s.execute("""PF = setmetatable({}, {__index = PathFinderModule})
     ADScheduler = {removePathfinderVehicle = function() end}
     table.count = table.count or function(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
     for i = 1, 10 do if PF.isFinished then break end; PF.steps = PF.max_pathfinder_steps + 1; pcall(function() PF:update(16) end) end""")
+# HARV-032 kept to the field
 check("stay on field: never drops the field restriction", L("not PF.fallBackMode1 and not PF.fallBackMode2"))
 
 print("\n%d failure(s)" % fails)

@@ -26,7 +26,7 @@ def main():
         "## AutoDrive Overdrive %s" % version,
         "",
         "Based on **AutoDrive %s** by the AutoDrive Team, with route editor improvements: "
-        "undo and redo (Ctrl+Z / Ctrl+Y) with preview and highlighted changes, target sub folders and folder colours, "
+        "undo and redo (Ctrl+Z / Ctrl+Y) with preview and highlighted changes, target sub folders and folder colors, "
         "moving waypoints by dragging, tidy-up tools and waypoint actions, plus a route check with fixes, a route preview on the map, a fleet overview with send-to and driver statistics, best price unloading and work schedules. "
         "Everything is described in the [README](%s)." % (base, readme),
         "",
@@ -45,7 +45,7 @@ def main():
     lines += [
         "### Credits",
         "AutoDrive is made by the AutoDrive Team (Stephan-S, Axel32019, TyKonKet and [many contributors](https://github.com/%s/blob/main/credits.txt)) "
-        "and released under the MIT licence. This is an unofficial edition, for the official mod see https://github.com/Stephan-S/FS25_AutoDrive." % repo,
+        "and released under the MIT license. This is an unofficial edition, for the official mod see https://github.com/Stephan-S/FS25_AutoDrive." % repo,
     ]
     print("\n".join(lines))
 

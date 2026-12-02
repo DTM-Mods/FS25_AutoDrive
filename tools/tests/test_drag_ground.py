@@ -69,7 +69,9 @@ for raycast in (False, True):
             AutoDrive.moveNodeToMousePos(1, true)
         """ % (mx, my))
         x, y, z = s.eval("ADGraphManager.wayPoints[1].x"), s.eval("ADGraphManager.wayPoints[1].y"), s.eval("ADGraphManager.wayPoints[1].z")
+        # EDIT-001 on the ground, with and without the raycast
         assert abs(y - 0.3 * z) < 0.05, (raycast, mx, my, x, y, z)                          # on the ground
+        # EDIT-001 under the mouse
         assert s.eval("onRay(%r, %r, %r, %r, %r)" % (x, y, z, mx, my)) < 0.1, (raycast, mx, my)  # under the mouse
 
 # the game's depth may run the other way round (far = 0): the ray starts at the camera either way
@@ -82,6 +84,7 @@ s.execute("""
     GX, GY, GZ = AutoDrive.getGroundUnderMouse(0.5, 0.62)
     unProject = forward
 """)
+# EDIT-002 the ray starts at the camera with the depth the other way round
 assert s.eval("GX") is not None and abs(s.eval("GY") - 0.3 * s.eval("GZ")) < 0.05
 assert s.eval("onRay(GX, GY, GZ, 0.5, 0.62)") < 0.1
 
@@ -92,6 +95,7 @@ s.execute("""
     local _, _, depth = project(wp.x, wp.y, wp.z)
     OLD = {unProject(0.5, 0.62, depth)}
 """)
+# EDIT-001 the old way was off the ground (the test setup really is a slope)
 assert s.eval("onRay(OLD[1], ground(OLD[1], OLD[3]), OLD[3], 0.5, 0.62)") > 1
 
 # keep the height (upstream: Shift with the right / middle button drag): the height stays
@@ -102,9 +106,11 @@ s.execute("""
     g_lastMousePosX, g_lastMousePosY = 0.5, 0.62
     AutoDrive.moveNodeToMousePos(1, false)
 """)
+# EDIT-003 the height-keeping drag keeps the height
 assert s.eval("ADGraphManager.wayPoints[1].y") == 3
 
 # the mouse at the sky: no ground, the old way is used
 s.execute("RAYCAST = false; X, Y, Z = AutoDrive.getGroundUnderMouse(0.5, 1.5)")
+# EDIT-004 the sky: no ground point
 assert s.eval("X") is None
 print("OK: a dragged waypoint goes where the mouse points at the ground, up and down a hill (raycast and terrain)")

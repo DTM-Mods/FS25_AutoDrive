@@ -181,7 +181,7 @@ end
 function AutoDrive.getPipeSide(combine)
     -- od.78: a bunker harvester's side belongs to its travel frame, not a chase
     -- waypoint or an articulated pipe component.
-    -- od.89: decided by the pipe JOINT's strip (AutoDrive.getHarvesterStrip). Joint in the centre strip: the way the
+    -- od.89: decided by the pipe JOINT's strip (AutoDrive.getHarvesterStrip). Joint in the center strip: the way the
     -- pipe unfolds (AutoDrive.getPipeUnfoldSide). Only if neither answers: learn from a deployed outlet as before.
     if combine.ad ~= nil and combine.ad.isHarvester then
         local joint = AutoDrive.getPipeJoint(combine)
@@ -210,7 +210,7 @@ function AutoDrive.getPipeSide(combine)
                 end
             end
         end
-        -- Folding and a centred outlet are not evidence of a side change.
+        -- Folding and a centered outlet are not evidence of a side change.
         return combine.ad.travelPipeSide or 0
     end
     if combine.ad ~= nil and combine.ad.storedPipeSide ~= nil then
@@ -237,13 +237,13 @@ function AutoDrive.getPipeJoint(combine)
 end
 
 -- od.89: the harvester's box (getHarvesterHalfSize) plus STRIP_BORDER on each side, cut into three equal strips:
--- left (1), centre (0), right (-1). x is sideways in the harvester's frame (ADRootNode), left = +.
--- Past the outer edge still counts as that side; the centre strip is the middle third.
+-- left (1), center (0), right (-1). x is sideways in the harvester's frame (ADRootNode), left = +.
+-- Past the outer edge still counts as that side; the center strip is the middle third.
 AutoDrive.STRIP_BORDER = 1 -- m out from each side of the box
 function AutoDrive.getHarvesterStripEdges(combine)
     local halfW = AutoDrive.getHarvesterHalfSize(combine)
     local outer = halfW + AutoDrive.STRIP_BORDER
-    return outer / 3, outer -- centre strip half width, outer edge
+    return outer / 3, outer -- center strip half width, outer edge
 end
 
 function AutoDrive.getHarvesterStrip(combine, x)
@@ -254,7 +254,7 @@ function AutoDrive.getHarvesterStrip(combine, x)
     return AutoDrive.sign(x)
 end
 
--- od.89: joint in the centre strip: which side the pipe swings to when unfolded. The game keeps each pipe node's
+-- od.89: joint in the center strip: which side the pipe swings to when unfolded. The game keeps each pipe node's
 -- position per state (Pipe:loadPipeNodes, spec.nodes[i].states[s]); put a helper node where the joint sits in the
 -- unloading state and carry the outlet (its current offset from the joint) along. 1 / -1, or 0 if it can't tell.
 function AutoDrive.getPipeUnfoldSide(combine, joint, jointX)
