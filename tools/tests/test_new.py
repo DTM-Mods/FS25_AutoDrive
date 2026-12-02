@@ -351,6 +351,9 @@ def test_notices():
 
 def test_preview_and_state():
     s, c = server_with(20, 9, client=True)
+    # no targets: the random network (Lua 5.1's math.random differs between platforms) must not put one on waypoint 6
+    for rt in (s, c):
+        rt.execute("ADGraphManager.mapMarkers = {}")
     s.execute("ADGraphManager:removeWayPoint(6, false)")
     c.execute("ADGraphManager:removeWayPoint(6, false)")
     before = snap(s)
