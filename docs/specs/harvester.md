@@ -22,7 +22,7 @@ what happens when the harvester leaves or finishes. Code: `scripts/Manager/Unloa
   waits 60 seconds. While it plans a route to a harvester, a danger moves it at the first check and it lets go of
   the job.
 - **HARV-005** While it plans a route to its own harvester, its units wholly in that harvester's pipe lane (see
-  CATCH-036) are not in the way.
+  CATCH-036 and CATCH-037) are not in the way.
 
 ## Getting out of the way comes first
 - **HARV-010** An unloader that stands in front of a standing harvester driven by a helper (AutoDrive's or

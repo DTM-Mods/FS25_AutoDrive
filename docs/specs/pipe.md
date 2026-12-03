@@ -84,5 +84,5 @@ reverses into the harvester's front. Code: `scripts/Utils/CombineUtil.lua`, `scr
   on the tip until it is more than 15 m away or the pipe is no longer fully out; it does not switch between the
   joint and the tip around 10 m.
 - **PIPE-052** With the wrong side remembered and too close behind the tail to cross at the 12 m clearance, the
-  unloader stops and lets a moving harvester pull away until it can cross; only at a standing harvester does it
-  drive round behind it (25 m behind its tail).
+  unloader stops and lets a moving harvester pull away until it can cross (that stop in the front strip moves it
+  aside instead, as in PIPE-032); only at a standing harvester does it drive round behind it (25 m behind its tail).

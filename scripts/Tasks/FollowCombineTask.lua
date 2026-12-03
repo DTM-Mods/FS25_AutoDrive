@@ -1395,6 +1395,8 @@ function FollowCombineTask:updatePipeLock(dt)
         -- od.92: a moving harvester opens the clearance by itself: stop and let it pull away (the drive round behind
         -- it let go of the job and veered the truck off after headland turns)
         if combineSpeed > 0.5 then
+            -- od.93: a wait in the front strip moves aside instead (PIPE-032), e.g. ahead of it after a headland turn
+            if ADUnloaderClear.clearApproach(self, dt, false) then return end
             sdm:stopVehicle()
             sdm:update(dt)
             return

@@ -171,8 +171,33 @@ function ADUnloaderClear.getPipeLane(vehicle, entry)
     return side
 end
 
+-- od.93: in the header's path (inside its half width + PIPE_LANE_CLEAR) the lane only counts while the rig reaches
+-- back level with the harvester's body (coming up beside it or under the pipe). A truck standing or planning ahead of
+-- the header in its path is in front, as before od.92 (the header would drive into it).
+ADUnloaderClear.PIPE_LANE_CLEAR = 1 -- m outside the header's half width
+
+-- od.93: the rearmost point of the vehicle's units, in m ahead of the harvester's body front (<= 0: level with or
+-- beside the body); nil without a lane
+function ADUnloaderClear.getRigReach(entry, lane, boxes)
+    if lane == nil then
+        return nil
+    end
+    local root = entry.frame or entry.root
+    local x, _, z = getWorldTranslation(root.components[1].node)
+    local dirX, _, dirZ = AutoDrive.localDirectionToWorld(root, 0, 0, 1)
+    local _, halfL = AutoDrive.getHarvesterHalfSize(root)
+    local rear = math.huge
+    for _, box in ipairs(boxes) do
+        for i = 1, 4 do
+            rear = math.min(rear, (box[i].x - x) * dirX + (box[i].z - z) * dirZ)
+        end
+    end
+    return rear - halfL
+end
+
 -- od.92: every corner of the box out beyond the harvester's half width on the lane's side (lane 0: all on one side)
-function ADUnloaderClear.isInPipeLane(entry, lane, box)
+-- od.93: and either out of the header's path too, or the rig is level with the body (reach <= 0, getRigReach)
+function ADUnloaderClear.isInPipeLane(entry, lane, box, reach)
     if lane == nil then
         return false
     end
@@ -180,6 +205,8 @@ function ADUnloaderClear.isInPipeLane(entry, lane, box)
     local x, _, z = getWorldTranslation(root.components[1].node)
     local sideX, _, sideZ = AutoDrive.localDirectionToWorld(root, 1, 0, 0)
     local halfW = AutoDrive.getHarvesterHalfSize(root)
+    local pathHalf = (entry.width or 0) / 2 + ADUnloaderClear.PIPE_LANE_CLEAR
+    local beside = reach ~= nil and reach <= 0
     local first = nil
     for i = 1, 4 do
         local lx = (box[i].x - x) * sideX + (box[i].z - z) * sideZ
@@ -192,14 +219,17 @@ function ADUnloaderClear.isInPipeLane(entry, lane, box)
         if s == 0 or (lane ~= 0 and s ~= lane) or (first ~= nil and s ~= first) then
             return false
         end
+        if not beside and math.abs(lx) <= pathHalf then
+            return false
+        end
         first = s
     end
     return true
 end
 
 -- od.92: the box is in the strip in front of the harvester and not in the vehicle's pipe lane
-function ADUnloaderClear.isInStrip(ahead, entry, lane, box)
-    return AutoDrive.boxesIntersect(ahead, box) and not ADUnloaderClear.isInPipeLane(entry, lane, box)
+function ADUnloaderClear.isInStrip(ahead, entry, lane, box, reach)
+    return AutoDrive.boxesIntersect(ahead, box) and not ADUnloaderClear.isInPipeLane(entry, lane, box, reach)
 end
 
 function ADUnloaderClear.getHeadland(harvesters)
@@ -242,8 +272,9 @@ function ADUnloaderClear.getApproachDanger(vehicle, harvesters, wayPoints, index
         if not ADUnloaderClear.isStanding(entry) then -- od.87: no front strip while it stands
             local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
             local lane = ADUnloaderClear.getPipeLane(vehicle, entry) -- od.92
+            local reach = ADUnloaderClear.getRigReach(entry, lane, boxes) -- od.93
             for _, box in ipairs(boxes) do
-                if ADUnloaderClear.isInStrip(ahead, entry, lane, box) then return entry, "in front" end
+                if ADUnloaderClear.isInStrip(ahead, entry, lane, box, reach) then return entry, "in front" end
             end
             -- od.87: close to a forage harvester the route only runs in beside it; its look-ahead
             -- overshoot clipped the strip and sent the truck away just as it arrived
@@ -254,7 +285,7 @@ function ADUnloaderClear.getApproachDanger(vehicle, harvesters, wayPoints, index
                 nearChopper = MathUtil.vector2Length(vx - hx, vz - hz) <= ADUnloaderClear.CHOPPER_NEAR_DISTANCE
             end
             for _, box in ipairs(nearChopper and {} or sweeps) do
-                if ADUnloaderClear.isInStrip(ahead, entry, lane, box) then return entry, "route crosses front" end
+                if ADUnloaderClear.isInStrip(ahead, entry, lane, box, reach) then return entry, "route crosses front" end
             end
         end
     end
@@ -324,8 +355,9 @@ function ADUnloaderClear.getDanger(vehicle, harvesters, fruits)
         if not ADUnloaderClear.isStanding(entry) then -- od.87: no front strip while it stands
             local ahead = ADUnloaderClear.getAheadBox(entry, ADUnloaderClear.AHEAD_MARGIN)
             local lane = ADUnloaderClear.getPipeLane(vehicle, entry) -- od.92: planning to its own harvester
+            local reach = ADUnloaderClear.getRigReach(entry, lane, boxes) -- od.93
             for _, box in ipairs(boxes) do
-                if ADUnloaderClear.isInStrip(ahead, entry, lane, box) then
+                if ADUnloaderClear.isInStrip(ahead, entry, lane, box, reach) then
                     return "ahead"
                 end
             end

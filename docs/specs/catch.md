@@ -55,6 +55,11 @@ out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTas
   side (either side for a forage harvester), is not in the strip: a semi or a tractor and cart coming up or standing
   under a pipe 7 to 11 m out, beside a 12 to 14 m header, is never sent away. Across the harvester's front, on the
   side without the pipe, with the pipe side unknown and for every other vehicle the strip is as before.
+- **CATCH-037** Inside the header's path (its half width plus 1 m) the pipe lane of CATCH-036 counts only while the
+  unloader reaches back level with the harvester's body (its rearmost unit no further ahead than the body's front),
+  as when it comes up beside it or stands under the pipe. Its own unloader standing, planning or routed ahead of the
+  header in its path is in the strip and moves aside as before od.92; ahead of the harvester but out of the header's
+  path it keeps the lane.
 
 ## Chasing straight away
 - **CATCH-040** When the combine it is sent to drives with Active unloading on (a combine with a grain tank, not a

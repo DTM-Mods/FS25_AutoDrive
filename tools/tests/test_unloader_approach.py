@@ -253,6 +253,8 @@ check("another vehicle (not sent to this harvester) in the pipe lane is still in
     assert(danger(V,C)=='in front', 'CATCH-036 every other vehicle: the strip as before')
     V.mode.combine=combine{tipX=8,out='out'}
     assert(danger(V,C)=='in front', 'CATCH-036 an unloader of another harvester: the strip as before')
+    V=rig('other','semi',C,8,1); V.mode.combine=combine{tipX=8,out='out'}
+    assert(danger(V,C)=='in front', 'CATCH-036 an unloader of another harvester beside this one: the strip as before')
 """)
 check("pipe side unknown (outlet on the center line, not learned): the strip as before", """
     C=combine{tipX=8,foldX=0.2,header=12.2,out='folded'}; V=rig('truck','semi',C,8,15); V.mode.combine=C
@@ -269,6 +271,48 @@ check("real clearApproach still moves an own truck that stands across the front"
     local moved=ADUnloaderClear.clearApproach({vehicle=V},16,false)
     assert(moved and V.mode.state==CombineUnloaderMode.STATE_MOVE_CLEAR and V.mode.combine==nil,
         'CATCH-036 really in front: moves aside as before')
+""")
+
+# ---------------------------------------------------------------------------------------------------------------
+# CATCH-037 (od.93): in the header's path the lane only counts level with the harvester's body
+# ---------------------------------------------------------------------------------------------------------------
+for kind in RIGS:
+    check(f"own {kind} standing 20 m ahead in the header's path on the pipe side is in front", f"""
+        C=combine{{tipX=8,tipZ=1,header=12.2,out='out'}}
+        V=rig('truck','{kind}',C,4,20); V.mode.combine=C
+        assert(danger(V,C)=='in front', 'CATCH-037 ahead of the header in its path: in front, got '..tostring(danger(V,C)))
+        V=rig('truck','{kind}',C,{ {'semi': 7.8, 'cart': 8.0}[kind] },30); V.mode.combine=C
+        assert(danger(V,C)=='in front', 'CATCH-037 within 1 m of the header path: in front')
+    """)
+    check(f"own {kind} ahead of the harvester out of the header's path keeps the lane", f"""
+        C=combine{{tipX=8,tipZ=1,header=12.2,out='out'}}
+        V=rig('truck','{kind}',C,10,30); V.mode.combine=C
+        assert(danger(V,C)==nil, 'CATCH-037 ahead, out of the header path: the lane, got '..tostring(danger(V,C)))
+    """)
+check("own truck ahead out of the path, route into the header's path ahead: route crosses front", """
+    C=combine{tipX=8,tipZ=1,header=12.2,out='out'}
+    V=rig('truck','semi',C,10,30); V.mode.combine=C
+    local p=at(C,3,20)
+    assert(danger(V,C,{{x=p.x,z=p.z}})=='route crosses front', 'CATCH-037 a route into the path ahead is caught')
+""")
+check("under an X9-like pipe beside a 13.8 m header the rig reaches back level with the body", """
+    C=combine{tipX=6.8,tipZ=2,header=13.8,out='out'}
+    V=rig('truck','semi',C,6.8,2); V.mode.combine=C
+    local reach=ADUnloaderClear.getRigReach(entries(C)[1],1,ADUnloaderEscape.getUnitBoxes(V))
+    assert(reach<=0 and danger(V,C)==nil, 'CATCH-037 under the pipe: level with the body, in the lane')
+    assert(ADUnloaderClear.getRigReach(entries(C)[1],nil,{})==nil, 'CATCH-037 no lane: no reach')
+""")
+check("real clearApproach moves the own truck standing ahead in the header's path", """
+    C=combine{tipX=8,tipZ=1,header=12.2,out='out'}; ADHarvestManager.harvesters={C}
+    V=rig('truck','cart',C,4,25); V.mode.combine=C; V.mode.state=CombineUnloaderMode.STATE_ACTIVE_UNLOAD_COMBINE
+    local moved=ADUnloaderClear.clearApproach({vehicle=V},16,false)
+    assert(moved and V.mode.state==CombineUnloaderMode.STATE_MOVE_CLEAR and V.mode.combine==nil,
+        'CATCH-037 ahead in the header path: moves aside')
+""")
+check("planning: own truck ahead in the header's path is in the way", """
+    C=combine{tipX=8,tipZ=1,header=12.2,out='out'}; ADHarvestManager.harvesters={C}
+    V=rig('truck','semi',C,4,20); V.mode.combine=C
+    assert(ADUnloaderClear.getDanger(V,entries(C),nil)=='ahead', 'CATCH-037 / HARV-005 planning ahead in the path')
 """)
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -483,6 +527,14 @@ check("wrong side remembered, close behind a moving harvester: stops and lets it
     F:updatePipeLock(16)
     ADUnloaderClear.goAround=REAL_AROUND
     assert(AROUND==0 and V.stops==1, 'PIPE-052 a moving harvester: stop, no drive round, around '..AROUND)
+""")
+check("wrong side remembered, the stop for a moving harvester in its front strip: moves aside", """
+    F=crossTask(false); V.stops=0
+    for _,u in ipairs(V.units) do local lx,_,lz=worldToLocal(C,u.x,0,u.z); local q=at(C,-0.5,lz+30); u.x,u.z=q.x,q.z end
+    F:updatePipeLock(16)
+    ADUnloaderClear.goAround=REAL_AROUND
+    assert(AROUND==0 and V.mode.state==CombineUnloaderMode.STATE_MOVE_CLEAR,
+        'PIPE-052 / PIPE-032 the stop in the front strip moves aside, state '..tostring(V.mode.state))
 """)
 check("wrong side remembered, close behind a standing harvester: drives round behind it", """
     F=crossTask(true); V.stops=0

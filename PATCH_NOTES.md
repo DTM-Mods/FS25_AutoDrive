@@ -3,6 +3,19 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.93 (2026-12-02): od.92 review: a truck parked ahead of the header still moves aside
+*Untested in the game. TEST BUILD (GitHub pre-release), not in /FTPness. Offline suite (65 checks on the unloader
+approach, 9 new), CI checks and Lua 5.1 compile passed. Everything in od.92 below is in this build too.*
+
+- Fixed (od.92): the truck sent to a harvester was never "in front" anywhere out beside the harvester's body on the
+  pipe side, also standing or planning a route 20 m ahead of the harvester right in the header's path, where the
+  header would drive into it. Inside the header's path (plus 1 m) the pipe side now only counts while the truck
+  reaches back level with the harvester's body, as when it comes up beside it or stands under the pipe; ahead of the
+  header in its path it moves aside as before od.92. Under the pipe and coming up the pipe side nothing changes.
+- Fixed (od.92): the new stop that lets a moving harvester pull away before the truck crosses behind its tail did
+  not check the strip in front of the harvester first, as every other stop on the wrong side does; in the strip
+  (for example ahead of the harvester after a headland turn) the truck now moves aside.
+
 ## 3.0.1.4-od.92 (2026-12-02): unloaders come up on the pipe side, pull all the way up under the pipe and stay there
 *Untested in the game. TEST BUILD (GitHub pre-release), not in /FTPness. Offline suite (new: 56 checks on the real
 pipe side, front strip and move-aside code), CI checks and Lua 5.1 compile passed.*
