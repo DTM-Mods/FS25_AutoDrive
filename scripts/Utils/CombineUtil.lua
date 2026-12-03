@@ -176,6 +176,9 @@ function AutoDrive.getPipeRoot(combine)
     return pipeRoot
 end
 
+-- od.92: an outlet further than this off the center line gives the side before one was learned (PIPE-009)
+AutoDrive.FOLDED_SIDE_MIN = 0.5 -- m
+
 -- ret: -1 right, 1 left, 0 behind
 -- not for sugarcane harvesters, choppers!!!
 function AutoDrive.getPipeSide(combine)
@@ -211,7 +214,21 @@ function AutoDrive.getPipeSide(combine)
             end
         end
         -- Folding and a centered outlet are not evidence of a side change.
-        return combine.ad.travelPipeSide or 0
+        if combine.ad.travelPipeSide ~= nil then
+            return combine.ad.travelPipeSide
+        end
+        -- od.92: not learned yet (after a server restart, the pipe never seen out, no pipe joint: Lexion, X9, S7,
+        -- CR11...): AutoDrive's own rule, the side the outlet is on right now (folded or moving), in the travel frame.
+        -- Not remembered: a deployed outlet still decides once seen.
+        local outlet = AutoDrive.getDischargeNode(combine)
+        if outlet ~= nil then
+            local ox, oy, oz = getWorldTranslation(outlet)
+            local olx = AutoDrive.worldToLocal(combine, ox, oy, oz, combine.ad.ADRootNode)
+            if math.abs(olx) > AutoDrive.FOLDED_SIDE_MIN then
+                return AutoDrive.sign(olx)
+            end
+        end
+        return 0
     end
     if combine.ad ~= nil and combine.ad.storedPipeSide ~= nil then
         return combine.ad.storedPipeSide

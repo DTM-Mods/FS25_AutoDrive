@@ -49,9 +49,9 @@ for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
         assert lua.eval("F:getPipeSide()") == side  # rear waypoint is on opposite side
         lua.execute(f"V.components={{{{node=world(C,{-side*8},-20)}}}}; V.h=C.h+math.pi")
         truck_side, pipe_side, x, z = lua.eval("F:getSides()")
-        # PIPE-003 the truck's side and the pipe side
+        # PIPE-040 beside the harvester on the other side: that side (and the pipe side)
         assert truck_side == -side and pipe_side == side and abs(z + 20) < 1e-9
-        # PIPE-004 waiting behind, offset to the pipe side
+        # PIPE-041 waiting behind, offset to the pipe side
         assert abs(lua.eval("MODE:getRearChaseOffsetX(false,false)") - side * 4.5) < 1e-9
         lua.execute("C.spec_pipe.currentState=0; C.tip=world(C,0.1,1); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
         # PIPE-001 folding keeps the side
@@ -62,32 +62,33 @@ for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
         cases += 1
 
 lua.execute("fixture(0,1)")
-# PIPE-004 pipe lane blocked: behind the center
+# PIPE-041 pipe lane blocked: behind the center
 assert lua.eval("MODE:getRearChaseOffsetX(true,false)") == 0
 lua.execute("fixture(0,-1)")
-# PIPE-004 pipe lane blocked on the right
+# PIPE-041 pipe lane blocked on the right
 assert lua.eval("MODE:getRearChaseOffsetX(false,true)") == 0
-lua.execute("fixture(0,1); C.spec_pipe.currentState=0")
-# PIPE-002 unknown side: none
+lua.execute("fixture(0,1); C.spec_pipe.currentState=0; C.tip=world(C,0.4,1); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
+# PIPE-009 not learned and the outlet within 0.5 m of the center line: no side
 assert lua.eval("AutoDrive.getPipeSide(C)") == 0
-# PIPE-002 no side for the task either
+# PIPE-009 no side for the task either
 assert lua.eval("F:getPipeSide()") is None
-# PIPE-004 unknown side: behind the center
+# PIPE-041 unknown side: behind the center
 assert lua.eval("MODE:getRearChaseOffsetX(false,false)") == 0
 lua.execute("C.spec_pipe.currentState=2; C.tip.x=C.x+0.1")
-# PIPE-002 no side learned from the center line
+# PIPE-008 no side learned from the center line
 assert lua.eval("AutoDrive.getPipeSide(C)") == 0  # don't learn a centerline sign
 lua.execute("fixture(0,1); V.components={{node=world(C,0.1,-20)}}")
-# PIPE-003 in the center strip: neither side
+# PIPE-040 behind the center line: neither side
 assert lua.eval("F:getSides()")[0] == 0
 lua.execute("V.components[1].node=world(C,-0.1,-20)")
-# PIPE-003 on the other side of the center line too
+# PIPE-040 on the other side of the center line too
 assert lua.eval("F:getSides()")[0] == 0
 
 # Exercise the real chase-target selector, including its standing/planning
 # exception, rather than testing only the offset helper.
 lua.execute("""
 fixture(0,1); C.out=false; C.ad.noMovementTimer={elapsedTime=5000}
+C.tip=world(C,0.2,2); C.spec_dischargeable.dischargeNodes[1].node=C.tip -- side unknown: outlet on the center line
 local sensor={setSwathDetection=function() end,pollInfo=function() return false end}
 AutoDrive.getCombineSensors=function() return setmetatable({},{__index=function() return sensor end}) end
 AutoDrive.getSetting=function() return false end
@@ -100,14 +101,19 @@ MODE.getPipeSlopeCorrection=function() return 0 end
 MODE.getAngleToChasePos=function() return 0 end
 MODE.isUnloaderOnCorrectSide=function() return true end
 local target,side=MODE:getPipeChasePosition(true)
--- PIPE-004 a standing harvester with a folded pipe: behind its center while planning
+-- PIPE-041 a standing harvester with a folded pipe: behind its center while planning
 assert(side==AutoDrive.CHASEPOS_REAR and target.x==C.x)
+C.tip=world(C,1.26,-1); C.spec_dischargeable.dischargeNodes[1].node=C.tip -- folded beside the body (Lexion)
+target,side=MODE:getPipeChasePosition(true)
+-- PIPE-041 the side known from the folded outlet: beside the pipe on the pipe side while planning
+assert(side==AutoDrive.CHASEPOS_LEFT and target.x-C.x>7.9)
 """)
 
 # Unknown physical side must stop before pipe running or chasing, while still
 # allowing the existing front-strip clearance to take priority.
 lua.execute("""
 fixture(0,1); C.out=false
+C.tip=world(C,0.3,2); C.spec_dischargeable.dischargeNodes[1].node=C.tip -- side unknown: outlet on the center line
 F.stuckTimer={timer=function() end}; F.angleWrongTimer=F.stuckTimer
 STOPS=0; CLEARS=0; UNSAFE=false
 V.ad.specialDrivingModule={stopVehicle=function() STOPS=STOPS+1 end,update=function() end}
@@ -122,31 +128,37 @@ assert(STOPS==1 and CLEARS==2)
 """)
 # od.89: three strips (box 4 m + 1 m each side = 6 m -> 2 m each; center strip |x| <= 1 m)
 lua.execute("fixture(0,1)")
-# PIPE-002 three strips: center
+# PIPE-008 three strips: center
 assert lua.eval("AutoDrive.getHarvesterStrip(C,0.9)") == 0
-# PIPE-002 left strip
+# PIPE-008 left strip
 assert lua.eval("AutoDrive.getHarvesterStrip(C,1.1)") == 1
-# PIPE-002 right strip
+# PIPE-008 right strip
 assert lua.eval("AutoDrive.getHarvesterStrip(C,-1.1)") == -1
-# PIPE-002 beyond the strips
+# PIPE-008 beyond the strips
 assert lua.eval("AutoDrive.getHarvesterStrip(C,-9)") == -1
-# PIPE-002 the strips cover the width plus 1 m each side
+# PIPE-008 the strips cover the width plus 1 m each side
 assert abs(lua.eval("select(2, AutoDrive.getHarvesterStripEdges(C))") - 3) < 1e-9
 lua.execute("V.components={{node=world(C,1.5,-20)}}")
-# PIPE-003 in the left strip
-assert lua.eval("F:getSides()")[0] == 1  # inside the box's half width but in the left strip
+# PIPE-040 1.5 m off center behind a 4 m harvester (od.89: the left strip) is on neither side
+assert lua.eval("F:getSides()")[0] == 0
+lua.execute("V.components={{node=world(C,-1.9,-20)}}")
+# PIPE-040 just inside the half width on the other side: neither side either
+assert lua.eval("F:getSides()")[0] == 0
+lua.execute("V.components={{node=world(C,2.1,-20)}}")
+# PIPE-040 just outside the half width: that side
+assert lua.eval("F:getSides()")[0] == 1
 # od.89: the joint's strip decides, even with the pipe folded and the tip on the other side
 joints = 0
 for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
     for side in (1, -1):
         lua.execute(f"fixture({heading},{side}); C.out=false; C.tip=world(C,{-side}*3,0); C.spec_dischargeable.dischargeNodes[1].node=C.tip")
         lua.execute(f"C.spec_pipe.nodes={{{{node=world(C,{side}*1.6,2)}}}}")
-        # PIPE-002 the joint's strip decides
+        # PIPE-008 the joint's strip decides
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
         joints += 1
 # joint in the center strip, unfold side not readable (no states): falls back to the deployed outlet
 lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
-# PIPE-002 joint in the center: the outlet decides
+# PIPE-008 joint in the center: the deployed outlet decides
 assert lua.eval("AutoDrive.getPipeSide(C)") == -1
 
 # od.90: joint approach must apply the trailer Z offset so the trailer (not the cab) lines up under the pipe joint

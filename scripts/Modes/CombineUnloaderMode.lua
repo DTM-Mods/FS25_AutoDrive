@@ -649,10 +649,11 @@ function CombineUnloaderMode:getUnloaderOnSide()
     local diffX, _, diffZ = AutoDrive.worldToLocal(self.combine, vehicleX, vehicleY, vehicleZ, self.combine.ad.ADRootNode)
     local leftright = AutoDrive.CHASEPOS_UNKNOWN
     local frontback = AutoDrive.CHASEPOS_FRONT
-    -- od.89: left / right / center by the three strips (AutoDrive.getHarvesterStrip); center strip = no clear answer
-    local strip = AutoDrive.getHarvesterStrip(self.combine, diffX)
-    if strip ~= 0 then
-        leftright = strip
+    -- od.92: on a side only outside the harvester's half width, as in AutoDrive (od.89's strips counted 1-2 m off
+    -- center behind it as the wrong side); within it no clear answer
+    local halfW = AutoDrive.getHarvesterHalfSize(self.combine)
+    if math.abs(diffX) > halfW then
+        leftright = AutoDrive.sign(diffX)
     end
 
     local maxZ = self.tractorTrainLength
@@ -1069,9 +1070,14 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
 
         -- od.87: lock on to the pipe tip only once close (PIPE_TIP_DISTANCE) and the pipe is fully
         -- out. Before that, aim beside the pipe joint, which is on the pipe side whatever the pipe does.
-        local closeToCombine = self:getDistanceToCombine() <= CombineUnloaderMode.PIPE_TIP_DISTANCE
+        -- od.92: once on the tip it stays there until PIPE_TIP_RELEASE m away or the pipe is no longer fully out
+        local fullyOut = AutoDrive.isPipeFullyOut(self.combine)
+        local distance = self:getDistanceToCombine()
+        local tipLocked = fullyOut and self.odTipLock == self.combine and distance <= CombineUnloaderMode.PIPE_TIP_RELEASE
+        local closeToCombine = distance <= CombineUnloaderMode.PIPE_TIP_DISTANCE or tipLocked
+        self.odTipLock = (fullyOut and closeToCombine) and self.combine or nil
         local joint = AutoDrive.getPipeJoint(self.combine)
-        if AutoDrive.useNewPipeOffsets and AutoDrive.isPipeFullyOut(self.combine) and (closeToCombine or joint == nil) then
+        if AutoDrive.useNewPipeOffsets and fullyOut and (closeToCombine or joint == nil) then
             local sideOffsetZ = self:getDynamicSideChaseOffsetZ_fromDischargeNode(planningPhase)
             -- local sideOffsetX = self.pipeSide * self:getSideChaseOffsetX_new()
             -- sideChasePos = AutoDrive.createWayPointRelativeToDischargeNode(self.combine, sideOffsetX, sideOffsetZ)
@@ -1122,6 +1128,7 @@ end
 
 -- od.87: the truck locks on to the pipe tip within this distance of a bunker harvester (joint before)
 CombineUnloaderMode.PIPE_TIP_DISTANCE = 10 -- m (od.89: was 20)
+CombineUnloaderMode.PIPE_TIP_RELEASE = 15  -- m: od.92, locked on the tip it lets go only this far away
 
 -- od.87: straight-line distance truck -> harvester (main components)
 function CombineUnloaderMode:getDistanceToCombine()

@@ -3,6 +3,32 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.92 (2026-12-02): unloaders come up on the pipe side, pull all the way up under the pipe and stay there
+*Untested in the game. TEST BUILD (GitHub pre-release), not in /FTPness. Offline suite (new: 56 checks on the real
+pipe side, front strip and move-aside code), CI checks and Lua 5.1 compile passed.*
+
+- Fixed: a truck pulling up under the pipe, or already under it, was sent away with "moving clear of harvester
+  approach (in front)" or "(route crosses front)". The strip in front of a moving harvester (header width plus 5 m
+  each side) also covered the pipe lane: a pipe reaching 7 to 11 m out sits inside it with a 12 to 14 m header.
+  The truck sent to a harvester is no longer "in front" while it is (or drives) wholly out beside the harvester on
+  its pipe side, either side of a forage harvester. Across the front, on the side without the pipe, and for every
+  other truck the strip works as before. A second unloader coming up after the first is treated the same way.
+- Fixed: after a server restart the pipe side of a Lexion, X9, S7, CR11 and other combines without pipe nodes was
+  unknown until the server had seen that combine's pipe out. Meanwhile trucks waited behind the combine's center,
+  45 m back, or stopped dead with Active unloading on. The side now comes from where the folded pipe sits, as in
+  AutoDrive (more than 0.5 m off the center line); the pipe seen out still decides once it has been.
+- Fixed: a truck behind the harvester 1 to 2 m toward the side without the pipe counted as "on the wrong side"
+  (od.89's strips), was sent behind the harvester again, or stopped and crossed behind the tail. As in AutoDrive,
+  only a truck outside the harvester's width is on a side now.
+- Fixed: stop and go at the pipe. Within 10 m of a combine whose pipe was still moving the truck stopped, also
+  behind a moving combine: it fell back, the pipe folded, unfolded again, and round it went. It now waits for the
+  pipe only beside a standing combine, at most 6 seconds, and never moves aside from that wait.
+- Changed: once a pipe-node harvester's pipe is out and the truck is within 10 m, it stays on the pipe tip until it
+  is more than 15 m away (it switched between the joint and the tip around 10 m).
+- Changed: a truck that remembered being on the wrong side and is too close behind the tail to cross now stops and
+  lets a moving harvester pull away; only at a standing harvester does it drive round behind it. It used to let go
+  of the job and drive off, for example after a headland turn.
+
 ## 3.0.1.4-od.91 (2026-11-30, PropaineX): fix Overdrive vs base AutoDrive clashes (pipe-lock wait, MP flags, lights, best-price reset)
 *Untested in the game. Offline suite, CI checks and Lua 5.1 compile passed. Uploaded to /FTPness 2026-11-30 (88 files, SHA-256 7db32d98...5b7f; od.90 archived 20261130-115516).*
 

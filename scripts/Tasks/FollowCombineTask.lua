@@ -50,10 +50,9 @@ function FollowCombineTask:getSides()
     local c = self.combine
     local vx, vy, vz = getWorldTranslation(self.vehicle.components[1].node)
     local tx, _, tz = AutoDrive.worldToLocal(c, vx, vy, vz, c.ad.ADRootNode)
-    -- od.89: left / right / center by the three strips (AutoDrive.getHarvesterStrip); center strip = center/crossing.
-    -- Heading of the truck is irrelevant.
-    local side = AutoDrive.getHarvesterStrip ~= nil and AutoDrive.getHarvesterStrip(c, tx)
-        or (math.abs(tx) > AutoDrive.getHarvesterHalfSize(c) + 0.25 and AutoDrive.sign(tx) or 0)
+    -- od.92: on a side only outside the harvester's half width (as CombineUnloaderMode:getUnloaderOnSide); within
+    -- it = center/crossing (od.89's strips called 1-2 m off center behind it the wrong side). Heading irrelevant.
+    local side = math.abs(tx) > AutoDrive.getHarvesterHalfSize(c) and AutoDrive.sign(tx) or 0
     return side, AutoDrive.getPipeSide(c), tx, tz
 end
 
@@ -225,19 +224,14 @@ function FollowCombineTask:update(dt)
 
         -- od.87: close to a bunker harvester whose pipe is still swinging out: wait beside the joint until
         -- it is fully out, then the chase point moves to the tip (CombineUnloaderMode:getPipeChasePosition)
-        if self.combine.ad.isHarvester and not self.combine.ad.isChopper and AutoDrive.isPipeMoving(self.combine)
-            and self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]:getDistanceToCombine() <= CombineUnloaderMode.PIPE_TIP_DISTANCE then
-            if not self.waitingForPipe then
-                Logging.info("[AD] %s: waiting for the pipe to finish moving out", ADDiag.name(self.vehicle))
-                self.waitingForPipe = true
-            end
+        -- od.92: only at a standing harvester and at most PIPE_WAIT_MAX (shouldWaitForPipe)
+        if self:shouldWaitForPipe(dt) then
             self.stuckTimer:timer(false)
             self.angleWrongTimer:timer(false)
             self.vehicle.ad.specialDrivingModule:stopVehicle()
             self.vehicle.ad.specialDrivingModule:update(dt)
             return
         end
-        self.waitingForPipe = nil
 
         -- PropaineX edit (3.2.0.4): called to a standing combine: while it stands, chase it at its speed (zero), i.e.
         -- hold still under the pipe; no stuck/angle timers meanwhile. The moment it rolls, the normal chase below runs.
@@ -1143,6 +1137,31 @@ function FollowCombineTask:updatePipeRun(dt)
     return true
 end
 
+-- od.92: wait for a bunker harvester's pipe to finish moving out only while the harvester STANDS, the truck is close
+-- (PIPE_TIP_DISTANCE) and it has waited less than PIPE_WAIT_MAX in this approach. Behind a moving harvester a stop
+-- looped: the truck fell back, the trailer left the helper's unload trigger, the pipe folded and unfolded again.
+-- Never a move aside from this wait.
+FollowCombineTask.PIPE_WAIT_MAX = 6000 -- ms per approach
+function FollowCombineTask:shouldWaitForPipe(dt)
+    local c = self.combine
+    local mode = self.vehicle.ad.modes ~= nil and self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD] or nil
+    local wait = c.ad.isHarvester and not c.ad.isChopper
+        and AutoDrive.isPipeMoving ~= nil and AutoDrive.isPipeMoving(c)
+        and (c.lastSpeedReal or 0) <= 0.0004 and (self.pipeWaitTime or 0) < FollowCombineTask.PIPE_WAIT_MAX
+        and mode ~= nil and mode.getDistanceToCombine ~= nil
+        and mode:getDistanceToCombine() <= CombineUnloaderMode.PIPE_TIP_DISTANCE
+    if not wait then
+        self.waitingForPipe = nil
+        return false
+    end
+    if not self.waitingForPipe then
+        Logging.info("[AD] %s: waiting for the pipe to finish moving out", ADDiag.name(self.vehicle))
+        self.waitingForPipe = true
+    end
+    self.pipeWaitTime = (self.pipeWaitTime or 0) + dt
+    return true
+end
+
 function FollowCombineTask:updatePipeLock(dt)
     if self.state ~= FollowCombineTask.STATE_CHASING then
         self.state = FollowCombineTask.STATE_CHASING
@@ -1166,22 +1185,12 @@ function FollowCombineTask:updatePipeLock(dt)
     end
     -- od.87 / od.91: close to a bunker harvester whose pipe is still swinging out: wait beside the joint until
     -- it is fully out, then the chase point moves to the tip (CombineUnloaderMode:getPipeChasePosition)
-    local mode = self.vehicle.ad.modes ~= nil and self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD] or nil
-    if AutoDrive.isPipeMoving ~= nil and AutoDrive.isPipeMoving(self.combine)
-        and mode ~= nil and mode.getDistanceToCombine ~= nil
-        and mode:getDistanceToCombine() <= (CombineUnloaderMode.PIPE_TIP_DISTANCE or 10) then
-        if ADUnloaderClear ~= nil and ADUnloaderClear.clearApproach ~= nil and ADUnloaderClear.clearApproach(self, dt, false) then return end
-        if not self.waitingForPipe then
-            if Logging ~= nil and ADDiag ~= nil then
-                Logging.info("[AD] %s: waiting for the pipe to finish moving out", ADDiag.name(self.vehicle))
-            end
-            self.waitingForPipe = true
-        end
+    -- od.92: only at a standing harvester, at most PIPE_WAIT_MAX, and no move aside from here (shouldWaitForPipe)
+    if self:shouldWaitForPipe(dt) then
         sdm:stopVehicle()
         sdm:update(dt)
         return
     end
-    self.waitingForPipe = nil
     if self:updatePipeRun(dt) then
         return
     end
@@ -1383,6 +1392,13 @@ function FollowCombineTask:updatePipeLock(dt)
     -- PropaineX edit (od.56): behind its tail and not yet in the pipe-side lane: line up in the lane BEHIND the tail
     -- first, then straight up it (no lazy arc that cuts round the tail onto the other side)
     if self.rememberedWrong and tx * cxl < 0 and frontZ > -halfL - FollowCombineTask.WRONG_SIDE_LANE_BEHIND then
+        -- od.92: a moving harvester opens the clearance by itself: stop and let it pull away (the drive round behind
+        -- it let go of the job and veered the truck off after headland turns)
+        if combineSpeed > 0.5 then
+            sdm:stopVehicle()
+            sdm:update(dt)
+            return
+        end
         -- od.77: too close to cross at the remembered clearance. A point behind the
         -- cab would make it turn round at the tail: route behind the harvester instead.
         ADUnloaderClear.goAround(self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD], self.combine)

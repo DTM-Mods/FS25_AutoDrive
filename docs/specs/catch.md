@@ -50,6 +50,11 @@ out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTas
 - **CATCH-034** Only the server starts a move aside; a move without a destination, or whose route can not be found,
   never drives blindly straight ahead.
 - **CATCH-035** Aborting the catch-up while it plans cancels the running path finder.
+- **CATCH-036** For the harvester's own unloader (the one sent to it, also a second one sent after the first), a
+  unit or a stretch of its route that lies wholly in the pipe lane, out beyond the harvester's half width on its pipe
+  side (either side for a forage harvester), is not in the strip: a semi or a tractor and cart coming up or standing
+  under a pipe 7 to 11 m out, beside a 12 to 14 m header, is never sent away. Across the harvester's front, on the
+  side without the pipe, with the pipe side unknown and for every other vehicle the strip is as before.
 
 ## Chasing straight away
 - **CATCH-040** When the combine it is sent to drives with Active unloading on (a combine with a grain tank, not a
