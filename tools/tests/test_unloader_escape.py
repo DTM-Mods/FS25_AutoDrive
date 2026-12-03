@@ -91,7 +91,7 @@ s.execute("E.setGhost(UNLOADER, false)")
 # HARV-020 back on exactly as before
 assert s.eval("MASKS[20]") == 7 and s.eval("MASKS[121]") == 3 and not s.eval("E.isGhosted(UNLOADER)")
 
-# --- the nearest field edge: from x 90 the east edge (x 100), a few metres past it
+# --- the nearest field edge: from x 90 the east edge (x 100), a few meters past it
 s.execute("EX, EZ = E.findFieldEdge(90, 100)")
 # HARV-021 the nearest field edge, a few meters past it
 assert 100 < s.eval("EX") <= 112 and abs(s.eval("EZ") - 100) < 0.01, (s.eval("EX"), s.eval("EZ"))

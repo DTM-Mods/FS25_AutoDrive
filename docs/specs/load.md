@@ -39,8 +39,9 @@ products), `scripts/Manager/StrappedLoad.lua`, `scripts/Manager/PalletAreas.lua`
   price and the unload list.
 
 ## Pallet areas
-- **LOAD-030** The pallet triggers of every unloading station can be made taller by a factor; with factor 1 nothing
-  is changed and nothing logged.
+- **LOAD-030** The pallet triggers of every unloading station can be made taller by a factor (`HEIGHT_FACTOR`, a
+  constant in the code, not a setting). This build ships it switched off, with factor 1: no trigger is changed and
+  nothing is logged.
 - **LOAD-031** With a factor, only pallet triggers are changed, to that factor times their height, taken out of and
   back into physics, once each, also for stations placed later (checked every 10 seconds), on the server; a failure
   leaves a trigger as it was; when none is found a report says so; it is logged.

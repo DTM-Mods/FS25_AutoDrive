@@ -50,3 +50,9 @@ out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTas
 - **CATCH-034** Only the server starts a move aside; a move without a destination, or whose route can not be found,
   never drives blindly straight ahead.
 - **CATCH-035** Aborting the catch-up while it plans cancels the running path finder.
+
+## Chasing straight away
+- **CATCH-040** When the combine it is sent to drives with Active unloading on (a combine with a grain tank, not a
+  forage harvester) and the unloader is on the same farmland as the combine, beside or behind it (not in front), the
+  catch-up route is skipped: a running path search is canceled, the count of new paths starts again, and the unloader
+  chases the pipe straight away; otherwise it plans its way as before.

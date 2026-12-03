@@ -70,3 +70,21 @@ what happens when the harvester leaves or finishes. Code: `scripts/Manager/Unloa
   is, also while the harvester calls for an unload or is full; once a header is lowered it chases again. It waits
   60 seconds at most, and not again before the header worked again; not for forage harvesters or harvesters without
   a header.
+
+## Backing out of a bad spot
+- **HARV-060** A stuck combine unloader backs out of its spot: it reverses until its front has been clear of objects
+  for 4 seconds, and with an object at one front corner then turns away from it forward; it stops at the latest 10 m
+  from where it started (`MAX_DISTANCE`, AutoDrive used 30 m) or after 20 seconds. Crop is no object: the fruit
+  sensors are not asked, so crop ahead does not keep it reversing or turning. It leaves the trailer cover as it is.
+
+## Sideways harvesters (Nexat)
+- **HARV-070** A trailed harvester module mounted more than 45 degrees off its carrier's direction (the Nexat, whose
+  carrier drives crab-wise) counts as sideways; this is worked out once and cleared when the module is detached. A
+  module in line with the carrier, one turned round, a reverse attached one and a harvester that is not trailed do
+  not count.
+- **HARV-071** For a sideways harvester the module (also when asked for its carrier) gives the direction of travel;
+  the rig's width is the larger of the module's width and the carrier's length, its length the larger of the module's
+  length and the carrier's width, and the strip in front of it is at least as wide as the rig.
+- **HARV-072** A sideways harvester gets its own set of sensors, made once, with the side sensors moved out past the
+  carrier's wheel units (half the rig's width + 1 m + half the sensor's width); the carrier keeps its own sensors. A
+  harvester that is not sideways uses its own sensors.

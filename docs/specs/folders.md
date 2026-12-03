@@ -16,6 +16,8 @@ folders and their colors are saved with the savegame, exported with the routes a
 - **FOLDER-010** Renaming a folder renames its sub folders and moves their targets along; "All", the debug folder, a
   missing folder, an empty or unchanged name, renaming a folder into itself and a rename that clashes with another
   folder are refused.
+- **FOLDER-011** In editor mode, a target in the opened list has a rename icon; it opens the target name box for that
+  target with its name filled in, and OK renames it.
 
 ## Colors
 - **FOLDER-020** Clicking a folder's color square cycles through 12 colors (red, orange, yellow, lime, green, cyan,
@@ -30,3 +32,5 @@ folders and their colors are saved with the savegame, exported with the routes a
 ## Sync
 - **FOLDER-030** Adding, removing, renaming and coloring a folder go to every player as one folder event (the rename
   with its new name, the color with its three values or none for the default) and are applied the same everywhere.
+- **FOLDER-031** A player who joins gets the folders with their colors along with the route network (only folders
+  that have a color are sent), and the colors are set on the client.

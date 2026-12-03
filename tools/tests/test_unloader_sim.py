@@ -483,7 +483,7 @@ for rig, T in RIGS.items():
 # 16. STALE LINE (od.69, from the od.68 recorder on the server, 2026-11-18): after the end-of-row wait the chase line
 # still held the PREVIOUS row's heading (reversed, or swinging round through sideways). The steer point lay 14 m behind
 # the pipe spot / far out to the side, the truck drove past it and swerved ("pointing into", "lane released 3.0 m"
-# every 4-5 s). The recorded rig: AF11 3.95 x 10.5 m (no header), pipe spot 11.1 m out, 0.9 m behind its centre,
+# every 4-5 s). The recorded rig: AF11 3.95 x 10.5 m (no header), pipe spot 11.1 m out, 0.9 m behind its center,
 # Tatra 3.5 x 8 m + Underbelly 3.5 x 10.5 m, harvester 17 km/h, truck coming up from 47 m behind at 25 km/h.
 lua.execute("""
 FollowCombineTask._simSetUp = FollowCombineTask._simSetUp or FollowCombineTask.setUp

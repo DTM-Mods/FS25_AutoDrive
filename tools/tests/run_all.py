@@ -80,6 +80,7 @@ def main():
         run("test_unloader_rules.py"),
         run("test_overdrive_wiring.py"),
         run("test_fleet_gui.py"),
+        run("test_field_extras.py"),
     ]
     if not all(results):
         sys.exit(1)

@@ -493,7 +493,7 @@ function ADRouteCheck:draw(vehicle)
     local problem = shown.problem
     local distance = MathUtil.vector2Length(problem.x - vehicleX, problem.z - vehicleZ)
     if distance > AutoDrive.drawDistance then
-        -- out of sight: point from the vehicle towards it
+        -- out of sight: point from the vehicle toward it
         local dirX, dirZ = (problem.x - vehicleX) / distance, (problem.z - vehicleZ) / distance
         local length = ADUndoManager.POINTER_LENGTH
         local startY = vehicleY + 3

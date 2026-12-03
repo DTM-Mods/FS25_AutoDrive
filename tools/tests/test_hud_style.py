@@ -1,9 +1,9 @@
-"""The HUD in CourseCorrect's look (ADHudStyle): the panel (rounded, shadow, header colour as the line along the top,
-growing with the header's lines), the header (title bold, the rest grey, parts split by dots), buttons on chips
+"""The HUD in CourseCorrect's look (ADHudStyle): the panel (rounded, shadow, header color as the line along the top,
+growing with the header's lines), the header (title bold, the rest gray, parts split by dots), buttons on chips
 (lighter under the mouse, green when on, image inset once; the small header buttons flat), the speed and loop
 counter on chips, the drop-down lists as rounded fields and an opened list as a panel with the row under the mouse
 highlighted. Faster: a button image is switched only when its state changes, the header text is wrapped and list
-names shortened only when they change. Colours: new defaults, a saved colour still at its old default gets the new
+names shortened only when they change. Colors: new defaults, a saved color still at its old default gets the new
 one. The panels next to the HUD use the same style."""
 import os
 from lupa.lua51 import LuaRuntime
@@ -102,7 +102,7 @@ def rects():
     return [dict(r.items()) for r in s.eval("ROUND_RECTS").values()]
 
 
-# the panel: shadow, body in the background colour, a line along the top in the header colour
+# the panel: shadow, body in the background color, a line along the top in the header color
 s.execute("ROUND_RECTS = {}; BG:onDraw(VEHICLE, 1)")
 r = rects()
 # HUD-001 shadow, body, top line
@@ -117,7 +117,7 @@ assert abs(r[2]["y"] + r[2]["h"] - top) < 1e-9 and r[2]["w"] < r[1]["w"] and r[0
 # HUD-001 the old square background is not drawn
 assert s.eval("BG.ov.renders") == 0   # the old square background is not drawn
 
-# the header: a title bar: the title large and bold at the top, the details in grey on the line below, split by dots;
+# the header: a title bar: the title large and bold at the top, the details in gray on the line below, split by dots;
 # the header's square bar is not drawn
 s.execute("TEXTS = {}; HEADER:onDraw(VEHICLE, 1)")
 texts = [dict(t.items()) for t in s.eval("TEXTS").values()]
@@ -330,7 +330,7 @@ s.execute("LINE_LENGTH_CALLS = 0; LIST:onDraw(VEHICLE, 1); LIST:onDraw(VEHICLE, 
 # HUD-013 names from the cache
 assert s.eval("LINE_LENGTH_CALLS") == 0
 
-# colours: a saved colour still at the old default is the player's old default, not their choice
+# colors: a saved color still at the old default is the player's old default, not their choice
 s.execute(read("scripts", "XML.lua")[read("scripts", "XML.lua").index("function AutoDrive.isPreviousHudColor"):].split("\nend\n")[0] + "\nend\n")
 # HUD-020 the old background default
 assert s.eval("AutoDrive.isPreviousHudColor('ad_color_background', 0, 0, 0, 0.67)") is True
@@ -358,7 +358,7 @@ for f in (("Gui", "WaypointPanel.lua"), ("Manager", "NodeSelection.lua"), ("Mana
     # HUD-021 the panels in the same style
     assert "ADHudStyle." in read("scripts", *f), f
 
-print("OK: HUD in CourseCorrect's look (panel with shadow and top line, title bold + grey details, buttons on chips: hover, "
+print("OK: HUD in CourseCorrect's look (panel with shadow and top line, title bold + gray details, buttons on chips: hover, "
       "green when on, flat header buttons; speed / loop counter chips; lists as rounded fields, opened list as a panel with "
       "the hovered row highlighted); images switched / header wrapped / names shortened only on changes; old default "
-      "colours migrated; waypoint panel, selection menu and route-check count in the same style")
+      "colors migrated; waypoint panel, selection menu and route-check count in the same style")

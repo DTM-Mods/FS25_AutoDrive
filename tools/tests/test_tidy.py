@@ -71,7 +71,7 @@ assert p[0] == (0, 0) and p[4] == (40, 0)
 assert 0 < p[2][1] < 4, p
 
 # smooth with uneven spacing (a long connection at the end, normal in AutoDrive): nothing slides along the route.
-# The middle of the neighbours pulled the waypoint at 30 m out to about 100 m.
+# The middle of the neighbors pulled the waypoint at 30 m out to about 100 m.
 s.execute("chainNetwork({{0,0},{10,0},{20,0},{30,0},{230,0}})")
 # TIDY-003 straight with uneven spacing: no moves
 assert s.eval("#ADTidyTools.getMoves(ADTidyTools.SMOOTH, {1,2,3,4,5}, nil)") == 0

@@ -39,7 +39,7 @@ assert s.eval("STATS.driveTime") == 2000 and s.eval("STATS.waitTime") == 3000, (
 # STATS-002 counted on the day too
 assert s.eval("STATS.days[10].driveTime") == 2000 and abs(s.eval("STATS.days[10].distance") - 20.2) < 1e-9
 
-# --- unloading wheat: 20000 l in steps, then quiet -> one delivery, litres per fill type
+# --- unloading wheat: 20000 l in steps, then quiet -> one delivery, liters per fill type
 s.execute("""
     sample(5000, 20000, nil, "WHEAT"); sample(5000, 15000, nil, "WHEAT"); sample(5000, 8000, nil, "WHEAT"); sample(5000, 0)
     sample(5000, 0); sample(5000, 0)

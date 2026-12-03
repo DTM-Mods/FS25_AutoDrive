@@ -30,3 +30,17 @@ off on a dedicated server, counting a truck as full, and curtain-side trailers. 
   close is tried again for up to 20 seconds until the curtains are shut. On a trailer with front and back curtain
   sections only the back sections are forced (and only they count as open or shut); the front ones stay as the
   player set them.
+
+## Trailer cover while unloading combines
+- **DRIVE-040** With the setting "Auto trailer cover" on, a combine unloader working a combine in the field (driving to
+  it or to its pipe, chasing it, unloading on the move, backing out of a bad spot, driving clear) opens its covers only
+  within 50 m of the combine (`COVER_COMBINE_RANGE`) and keeps them shut further away; waiting to be called, moving out
+  of the harvesters' way and leaving the crop shut them, except that an unloader that moved clear of the harvester it
+  was loading from keeps them open (within the 50 m) until less than 1 % room is left. The server checks this once a
+  second. Other modes open and close the covers as before, and with the setting off nothing is touched.
+
+## Objects vehicles drive through
+- **DRIVE-050** An object no vehicle can hit (its collision mask has no vehicle bit, e.g. a banana transport rail) is
+  no obstacle: the collision sensors and the path finder ignore it, and it is written to the debug log once per
+  object. The terrain, vehicles, shapes in the vehicle or traffic vehicle group (such as an unloader driving clear with
+  its collisions off) and shapes without a group or mask always count.

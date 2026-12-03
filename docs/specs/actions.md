@@ -10,6 +10,8 @@ synced with the routes; the official AutoDrive ignores them. Code: `scripts/Mana
 - **ACT-002** Setting a waypoint or a section to side road or back keeps its actions and its zone.
 - **ACT-003** Network events that carry waypoint flags send them in full 32 bits, so the action and zone bits reach
   the other players: moving waypoints (`MoveWayPointsEvent`) and routes added by placeables (`CreatePlaceableEvent`).
+- **ACT-004** A player who joins gets the route network with every flag bit up to bit 18 (19 bits instead of
+  AutoDrive's 5), so the actions and zones arrive with it.
 
 ## Actions
 - **ACT-010** Wait cycles through 5, 10, 20, 30, 60, 120 and 300 seconds and back to off, one step per press.

@@ -181,7 +181,7 @@ s.execute("ADDriveThrough.loaded = false; PAGE:onFrameOpen()")
 assert "allowDriveThrough" not in shown() and not visible("allowDriveThrough")
 # SET-005 also in a vehicle
 assert len(shown()) == len(overdrive_tab) - 1
-# stripes: start with the first colour under each header, skip hidden rows
+# stripes: start with the first color under each header, skip hidden rows
 colors = s.eval("""(function()
     local out = {}
     for _, e in ipairs(PAGE.boxLayout.elements) do

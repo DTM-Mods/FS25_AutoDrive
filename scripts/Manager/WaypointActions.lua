@@ -20,7 +20,7 @@ ADWaypointActions.ACTION_BITS_END = 2 ^ 19
 -- speed zones: km/h per zone value
 ADWaypointActions.ZONE_SPEEDS = {[1] = 15, [2] = 30, [3] = 50}
 ADWaypointActions.ZONE_COLORS = {[1] = {1, 0.2, 0.2}, [2] = {1, 0.75, 0.1}, [3] = {0.3, 0.6, 1}}
--- braking towards a zone (m/s^2) and how far ahead (m) zones are looked for
+-- braking toward a zone (m/s^2) and how far ahead (m) zones are looked for
 ADWaypointActions.ZONE_DECELERATION = 1.5
 ADWaypointActions.ZONE_LOOKAHEAD = 200
 

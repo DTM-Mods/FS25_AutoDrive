@@ -11,7 +11,7 @@ is used for the refuel button, auto refuel during AutoDrive's jobs and Coursepla
   far.
 - **REFUEL-004** A chosen target (stored by its name) is used when it has a refuel point the vehicle can use.
 - **REFUEL-005** When the chosen target is gone, or has no usable refuel point (empty, no access, wrong fuel), the
-  vehicle refuels at the nearest one and a message says why, at most once a minute per name; nothing is said when
+  vehicle refuels at the nearest one and a message says why, at most once a minute for the same vehicle and name; nothing is said when
   the vehicle needs no fuel. With no refuel point at all there is no destination, as before.
 - **REFUEL-006** The choices are the names of the targets at refuel points for the vehicle's fuels, sorted.
 

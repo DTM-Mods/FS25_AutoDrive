@@ -245,4 +245,41 @@ check("aborting catch-up planning cancels the old pathfinder", """
     TASK=catch(CatchCombinePipeTask.STATE_PATHPLANNING); ABORTS=0
     TASK:abort(); assert(ABORTS==1)
 """)
+# chasing a moving combine straight away: the real shouldChaseDirectly
+lua.execute("""
+    FARMLAND = function(x, z) return x < 100 and 1 or 2 end
+    g_farmlandManager = {getFarmlandIdAtWorldPosition = function(self, x, z) return FARMLAND(x, z) end}
+    SIDE = AutoDrive.CHASEPOS_REAR
+    MODE.getUnloaderOnSide = function() return 1, SIDE end
+    ACTIVE = true
+    AutoDrive.getSetting = function(name, v) if name == "activeUnloading" then return ACTIVE and v == C end return false end
+    function direct()
+        local task = CatchCombinePipeTask:new(V, C)
+        return task:shouldChaseDirectly()
+    end
+    C.x = 0; C.z = 0; C.h = 0; C.lastSpeedReal = 0.003; C.ad.isHarvester = true; C.ad.isChopper = false
+    V.x = 8; V.z = -20
+""")
+# CATCH-040 a moving combine with Active unloading, the unloader behind it on the same field: chase straight away
+check("direct chase: moving Active unloading combine, same farmland, behind", "assert(direct() == true)")
+# CATCH-040 not when the combine stands, Active unloading is off, it is a forage harvester, or the unloader is in front
+check("direct chase: not for a standing combine", "C.lastSpeedReal = 0.0003; assert(direct() == false); C.lastSpeedReal = 0.003")
+check("direct chase: not with Active unloading off", "ACTIVE = false; assert(direct() == false); ACTIVE = true")
+check("direct chase: not for a forage harvester",
+      "C.ad.isChopper = true; assert(direct() == false); C.ad.isChopper = false")
+check("direct chase: not for a harvester without a grain tank",
+      "C.ad.isHarvester = false; assert(direct() == false); C.ad.isHarvester = true")
+check("direct chase: not from in front of the combine",
+      "SIDE = AutoDrive.CHASEPOS_FRONT; assert(direct() == false); SIDE = AutoDrive.CHASEPOS_REAR")
+# CATCH-040 not from another farmland (another field)
+check("direct chase: not from another farmland", "V.x = 150; assert(direct() == false); V.x = 8")
+# CATCH-040 a running path search is canceled, the replan count reset and the task hands over to the chase
+check("direct chase: cancels the path search, resets the replans, finishes the catch-up", """
+    local task = CatchCombinePipeTask:new(V, C); task.state = CatchCombinePipeTask.STATE_PATHPLANNING
+    task.lastState = task.state; V.ad.taskModule.activeTask = task
+    ADUnloaderClear.clearApproach = function() return false end
+    task.finished = function() FINISHED = true end; FINISHED = false; ABORTS = 0; V.ad.catchReplans = 5
+    task:update(16)
+    assert(FINISHED and ABORTS == 1 and V.ad.catchReplans == 0 and task.state == CatchCombinePipeTask.STATE_FINISHED)
+""")
 print(f"PASS: {checks} approach safety regressions (Lua 5.1)")

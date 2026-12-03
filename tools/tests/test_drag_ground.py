@@ -7,7 +7,7 @@ s = t.make_runtime(True)
 s.execute(t.read(os.path.join(t.MOD, "scripts", "Utils", "UtilFuncs.lua")))
 s.execute(t.read(os.path.join(t.MOD, "scripts", "Hud.lua")))
 s.execute("""
-    -- a hill: the ground rises 0.3 m per metre towards +z
+    -- a hill: the ground rises 0.3 m per meter toward +z
     function ground(x, z) return 0.3 * z end
     g_currentMission = g_currentMission or {}
     g_currentMission.terrainRootNode = 1

@@ -81,7 +81,7 @@ s.execute("TRUCK.ad.collisionDetectionModule.trafficVehicle = nil; TRUCK.ad.coll
 # TICK-002 TICK-003 blocked, with a hint
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_blocked;: $l10n_AD_hint_waitBlocked;"
 s.execute("TRUCK.ad.collisionDetectionModule.detectedObstable = false")
-# loading: filling, then at the load point and not full (the free litres)
+# loading: filling, then at the load point and not full (the free liters)
 s.execute("TRUCK.ad.taskModule.activeTask = LoadAtDestinationTask:create(); TRUCK.ad.taskModule.activeTask.trailers = {{}}; FILL = 40000; TRUCK.ad.trailerModule.isLoading = true")
 # TICK-002 loading
 assert s.eval("reason(TRUCK)") == "$l10n_AD_wait_loading; (40000 l / 87400 l)", s.eval("reason(TRUCK)")

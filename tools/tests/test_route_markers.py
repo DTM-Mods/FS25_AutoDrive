@@ -1,5 +1,5 @@
 """Route problems where they are: while the editor is on, the route check runs by itself once the network has not
-changed for a moment (not while a waypoint is dragged), every problem gets a beacon in its colour (dead ends and
+changed for a moment (not while a waypoint is dragged), every problem gets a beacon in its color (dead ends and
 loose waypoints orange, the others red), the near ones their text, a count under the HUD with the nearest distance,
 an arrow when the nearest is out of sight, squares on the big map; nothing with the setting or the editor off."""
 import os
@@ -108,7 +108,7 @@ assert s.eval("#ADRouteMarkers.problems") == 0
 s.execute("ADGraphManager:markChanges(); g_time = 5000; reset(); ADRouteMarkers:draw(vehicle)")
 # CHECK-030 checked again after a change
 assert s.eval("#ADRouteMarkers.problems") == 2
-# the nearest one out of sight: an arrow towards it
+# the nearest one out of sight: an arrow toward it
 s.execute("VIEW = {500, 500}; reset(); ADRouteMarkers:draw(vehicle)")
 # CHECK-033 an arrow when the nearest is out of sight
 assert s.eval("#ARROWS") == 1

@@ -117,7 +117,7 @@ function ADRouteMarkers:draw(vehicle)
     setTextBold(false)
     setTextColor(1, 1, 1, 1)
 
-    -- the nearest one out of sight: an arrow from the vehicle towards it
+    -- the nearest one out of sight: an arrow from the vehicle toward it
     local vehicleX, vehicleY, vehicleZ = ADRouteCheck.getVehiclePosition(vehicle)
     if vehicleX ~= nil then
         local distance = MathUtil.vector2Length(nearest.x - vehicleX, nearest.z - vehicleZ)

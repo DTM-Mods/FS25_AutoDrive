@@ -975,7 +975,7 @@ function ADUndoManager:drawHighlights(vehicle)
     end
 
     if nearest ~= nil and nearestDistance > AutoDrive.drawDistance then
-        -- all changes are out of sight: point from the vehicle towards the nearest one
+        -- all changes are out of sight: point from the vehicle toward the nearest one
         local dirX, dirZ = (nearest.x - vehicleX) / nearestDistance, (nearest.z - vehicleZ) / nearestDistance
         local length = ADUndoManager.POINTER_LENGTH
         local startY = vehicleY + 3

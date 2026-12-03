@@ -76,7 +76,7 @@ assert lua.eval("F:getPipeSide()") is None
 assert lua.eval("MODE:getRearChaseOffsetX(false,false)") == 0
 lua.execute("C.spec_pipe.currentState=2; C.tip.x=C.x+0.1")
 # PIPE-002 no side learned from the center line
-assert lua.eval("AutoDrive.getPipeSide(C)") == 0  # don't learn a centreline sign
+assert lua.eval("AutoDrive.getPipeSide(C)") == 0  # don't learn a centerline sign
 lua.execute("fixture(0,1); V.components={{node=world(C,0.1,-20)}}")
 # PIPE-003 in the center strip: neither side
 assert lua.eval("F:getSides()")[0] == 0
@@ -120,7 +120,7 @@ UNSAFE=true; F:updatePipeLock(100)
 -- PIPE-005 an unsafe front: the clearance takes over, no stop here
 assert(STOPS==1 and CLEARS==2)
 """)
-# od.89: three strips (box 4 m + 1 m each side = 6 m -> 2 m each; centre strip |x| <= 1 m)
+# od.89: three strips (box 4 m + 1 m each side = 6 m -> 2 m each; center strip |x| <= 1 m)
 lua.execute("fixture(0,1)")
 # PIPE-002 three strips: center
 assert lua.eval("AutoDrive.getHarvesterStrip(C,0.9)") == 0
@@ -144,7 +144,7 @@ for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
         # PIPE-002 the joint's strip decides
         assert lua.eval("AutoDrive.getPipeSide(C)") == side
         joints += 1
-# joint in the centre strip, unfold side not readable (no states): falls back to the deployed outlet
+# joint in the center strip, unfold side not readable (no states): falls back to the deployed outlet
 lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
 # PIPE-002 joint in the center: the outlet decides
 assert lua.eval("AutoDrive.getPipeSide(C)") == -1
@@ -225,4 +225,4 @@ for i = 1, 3 do task:update(1000) end
 assert(started == 1, "must hand off to startUnloading after CP pipe timeout, got " .. tostring(started))
 """)
 
-print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centreline and unknown-side holds; od.89 strips, {joints} joint layouts, od.90 jointZ trailer offset & CP pipe timeout")
+print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centerline and unknown-side holds; od.89 strips, {joints} joint layouts, od.90 jointZ trailer offset & CP pipe timeout")

@@ -101,7 +101,7 @@ def test_highlights():
     # UNDO-030 the marks are gone after 4 seconds
     assert s.eval("ADUndoManager.highlights") is None
 
-    # undo of a connection toggle highlights both waypoints as changed, redo of delete: removed + changed neighbours
+    # undo of a connection toggle highlights both waypoints as changed, redo of delete: removed + changed neighbors
     s.execute("""
         g_time = 0
         ADGraphManager:toggleConnectionBetween(ADGraphManager:getWayPointById(1), ADGraphManager:getWayPointById(2), false, false, false)

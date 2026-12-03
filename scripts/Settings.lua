@@ -291,7 +291,7 @@ AutoDrive.settings.pipeOffset = {
     isCopyPaste = true
 }
 
--- Overdrive: the unloader's place along the combine when it chases at the side, + forward (towards the combine's front),
+-- Overdrive: the unloader's place along the combine when it chases at the side, + forward (toward the combine's front),
 -- - back. Not used behind the combine (followDistance) or for auto-aiming choppers and sugarcane harvesters.
 AutoDrive.settings.pipeZOffset = {
     values = {
