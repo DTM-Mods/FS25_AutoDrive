@@ -102,5 +102,19 @@ for name in sourced:
     assert os.path.isfile(os.path.join(MOD, name)), name
 assert len(sourced) == len(set(sourced))
 
+# PKG-020 no shipped Lua script calls pcall or xpcall (comments don't count)
+calls = []
+for folder, _, files in os.walk(MOD):
+    if os.sep + "tools" in folder or os.sep + ".git" in folder:
+        continue
+    for f in files:
+        if f.endswith(".lua"):
+            path = os.path.join(folder, f)
+            for number, line in enumerate(read(path).splitlines(), 1):
+                code = line.split("--", 1)[0]
+                if re.search(r"\bx?pcall\s*\(", code):
+                    calls.append("%s:%d" % (os.path.relpath(path, MOD), number))
+assert calls == [], calls
+
 print("OK: key bindings (20 defaults, declared, named in 18 languages, wired); modDesc title, author, description, "
       "version; build: version stamp, bundles in register order within the limits")

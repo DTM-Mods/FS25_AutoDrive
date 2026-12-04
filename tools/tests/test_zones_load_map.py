@@ -265,11 +265,11 @@ s.execute("""
     M1 = mv(true, 30); M1.components = {{node = 99}}; M1.getOwnerFarmId = function() return 1 end
     M2 = mv(true, 30); M2.components = {{node = 99}}; M2.getOwnerFarmId = function() return 2 end
     AutoDrive.getAllVehicles = function() return {M1, M2} end
-    ADFleetMap.safeDraw({})
+    ADFleetMap:draw({})
 """)
 # FLEET-041 one vehicle of the own farm: border, square, shadow, name
 assert s.eval("SQUARES") == 2 and s.eval("#TEXTS") == 2   # one vehicle (other farm left out): border + square, shadow + name
-s.execute("SETTINGS.showFleetOnMap = false; SQUARES = 0; ADFleetMap.safeDraw({})")
+s.execute("SETTINGS.showFleetOnMap = false; SQUARES = 0; ADFleetMap:draw({})")
 # FLEET-041 nothing with the setting off
 assert s.eval("SQUARES") == 0
 

@@ -87,21 +87,9 @@ function ADFleetMap:draw(map)
     setTextColor(1, 1, 1, 1)
 end
 
--- a failing map draw must not break the map: stop after the first error
-function ADFleetMap.safeDraw(map)
-    if ADFleetMap.drawFailed then
-        return
-    end
-    local ok, err = pcall(ADFleetMap.draw, ADFleetMap, map)
-    if not ok then
-        ADFleetMap.drawFailed = true
-        Logging.warning("[AD] fleet on the map can not draw: %s", tostring(err))
-    end
-end
-
 -- big map of the menu (the map element gets the extended draw function again in RoutePreview.lua)
 if InGameMenuMapFrame ~= nil and InGameMenuMapFrame.onDrawPostIngameMap ~= nil then
     InGameMenuMapFrame.onDrawPostIngameMap = Utils.appendedFunction(InGameMenuMapFrame.onDrawPostIngameMap, function(frame, element, ingameMap)
-        ADFleetMap.safeDraw(frame.ingameMapBase or ingameMap)
+        ADFleetMap:draw(frame.ingameMapBase or ingameMap)
     end)
 end

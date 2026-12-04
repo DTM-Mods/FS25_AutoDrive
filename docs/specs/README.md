@@ -24,7 +24,7 @@ struck through and stays (`~~**UNDO-012**~~ Retired in od.92, replaced by UNDO-0
 | [schedule.md](schedule.md) | Work schedule | `SCHED-` |
 | [price.md](price.md) | Best price unloading | `PRICE-` |
 | [unload.md](unload.md) | Unload products per vehicle and per target | `UNL-` |
-| [load.md](load.md) | Load products, strapped load, pallet areas | `LOAD-` |
+| [load.md](load.md) | Load products, strapped load | `LOAD-` |
 | [refuel.md](refuel.md) | Refuel at | `REFUEL-` |
 | [ticker.md](ticker.md) | Ticker at the bottom | `TICK-` |
 | [diagnostics.md](diagnostics.md) | Error messages that say what to check | `DIAG-` |

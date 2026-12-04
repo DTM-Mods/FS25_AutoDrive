@@ -313,6 +313,23 @@ function ADUndoManager.runLocalCopiesNow()
     end
 end
 
+ADUndoManager.actorRuns = {}    -- the hooked events running right now, innermost last
+
+function ADUndoManager.endActorRun(run)
+    if run.restore ~= nil then
+        run.restore()
+    end
+    ADUndoManager.actorConnection = run.previous
+end
+
+-- an event that raised an error never ended its run: between frames no event runs, so whatever is left is ended here
+function ADUndoManager.endBrokenActorRuns()
+    local runs = ADUndoManager.actorRuns
+    while #runs > 0 do
+        ADUndoManager.endActorRun(table.remove(runs))
+    end
+end
+
 -- the graph events tell, which client a change came from
 function ADUndoManager.installActorHooks()
     local eventClasses = {
@@ -341,20 +358,15 @@ function ADUndoManager.installActorHooks()
         if eventClass ~= nil and eventClass.run ~= nil and not eventClass.adUndoActorHook then
             local originalRun = eventClass.run
             eventClass.run = function(self, connection, ...)
-                local previous = ADUndoManager.actorConnection
-                local restore = nil
+                local run = {previous = ADUndoManager.actorConnection}
                 if g_server ~= nil and connection ~= nil and connection.getIsServer ~= nil and not connection:getIsServer() then
                     ADUndoManager.actorConnection = connection
-                    restore = ADUndoManager.runLocalCopiesNow()
+                    run.restore = ADUndoManager.runLocalCopiesNow()
                 end
-                local ok, err = pcall(originalRun, self, connection, ...)
-                if restore ~= nil then
-                    restore()
-                end
-                ADUndoManager.actorConnection = previous
-                if not ok then
-                    error(err, 0)
-                end
+                table.insert(ADUndoManager.actorRuns, run)
+                originalRun(self, connection, ...)
+                table.remove(ADUndoManager.actorRuns)
+                ADUndoManager.endActorRun(run)
             end
             eventClass.adUndoActorHook = true
         end
@@ -1463,6 +1475,7 @@ end
 
 -- clients ask the server regularly while the editor is used
 function ADUndoManager:update(dt)
+    ADUndoManager.endBrokenActorRuns()
     if g_server ~= nil or g_client == nil or not AutoDrive.isEditorModeEnabled() then
         return
     end

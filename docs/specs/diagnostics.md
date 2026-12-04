@@ -7,6 +7,9 @@ Code: `scripts/Manager/Diagnostics.lua` (`ADDiag`), called where AutoDrive used 
 - **DIAG-001** Every message is an error (or a warning where noted) shown for 12 seconds, made of text keys and at
   most 31 text arguments, has a hint on what to check, reads complete in every language (no key or `%s` left), and
   the server writes it to its log.
+- **DIAG-002** The server's log line is the whole message with its arguments filled in (`[AD] ` and the text); when
+  the arguments don't fit the text (too few, or a number format given something else than a number) the bare text is
+  logged instead, without an error.
 
 ## Driving
 - **DIAG-010** Can't calculate a path: names the vehicle, the target and how far the vehicle is from the network

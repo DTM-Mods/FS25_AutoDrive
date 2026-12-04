@@ -474,9 +474,6 @@ end
 -- called by the editor's mouse handling once the hovered waypoint is known; returns true when the event was used
 -- here and must not do anything else
 function ADNodeSelection:mouseEvent(vehicle, posX, posY, isDown, isUp, button)
-    if self.failed then
-        return false
-    end
     self:checkValid()
     local ctrl, shift, alt, rightShift = modifiers()
     local hovered = vehicle.ad.hoveredNodeId
@@ -683,14 +680,3 @@ function ADNodeSelection:draw(vehicle)
     end
 end
 
-function ADNodeSelection.safeDraw(vehicle)
-    if ADNodeSelection.failed then
-        return
-    end
-    local ok, err = pcall(ADNodeSelection.draw, ADNodeSelection, vehicle)
-    if not ok then
-        ADNodeSelection.failed = true
-        ADNodeSelection.menu = nil
-        Logging.error("[AD] waypoint selection switched off after an error: %s", tostring(err))
-    end
-end

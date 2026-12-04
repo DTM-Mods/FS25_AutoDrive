@@ -43,5 +43,4 @@ same vehicles as colored squares. Code: `scripts/Gui/FleetGUI.lua`, `scripts/Gui
   than 1 km/h), yellow switched on but standing, red switched off with a problem, gray idle.
 - **FLEET-041** Each square has a black border and the driver's name with a shadow; vehicles of other farms are left
   out, and nothing is drawn with the setting "Fleet on the map" off.
-- **FLEET-042** An error while drawing on the map stops the fleet drawing and writes one warning to the log, instead
-  of breaking the map.
+- ~~**FLEET-042**~~ Retired in od.94: the map draw no longer catches errors (no pcall in shipped code, PKG-020).

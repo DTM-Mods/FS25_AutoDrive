@@ -139,9 +139,9 @@ reg = read("register.lua")
 assert reg.index("scripts/Manager/RouteMarkers.lua") > reg.index("scripts/Gui/FleetMap.lua") > reg.index("scripts/Manager/RouteCheck.lua")
 spec = read("scripts", "Specialization.lua")
 # CHECK-036 drawn by the vehicle
-assert "ADRouteMarkers.safeDraw(self)" in spec
+assert "ADRouteMarkers:draw(self)" in spec
 # CHECK-032 the count is drawn before the HUD
-assert spec.index("ADRouteMarkers.safeDrawSummary(self)") < spec.index("AutoDrive.Hud:drawHud(self)")
+assert spec.index("ADRouteMarkers:drawSummary(self)") < spec.index("AutoDrive.Hud:drawHud(self)")
 # CHECK-036 a row on the Overdrive tab
 assert 'name="showRouteProblems"' in read("gui", "overdriveSettingsPage.xml")
 for f in os.listdir(os.path.join(MOD, "translations")):

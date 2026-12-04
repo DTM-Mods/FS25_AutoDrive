@@ -776,14 +776,3 @@ function ADWaypointPanel:mouseEvent(vehicle, posX, posY, isDown, isUp, button)
     return true
 end
 
-function ADWaypointPanel.safeDraw(vehicle, hud)
-    if ADWaypointPanel.failed then
-        return
-    end
-    local ok, err = pcall(ADWaypointPanel.draw, ADWaypointPanel, vehicle, hud)
-    if not ok then
-        ADWaypointPanel.failed = true
-        ADWaypointPanel.rect = nil
-        Logging.error("[AD] waypoint panel switched off after an error: %s", tostring(err))
-    end
-end

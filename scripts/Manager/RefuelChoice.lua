@@ -38,8 +38,7 @@ end
 -- names of the refuel targets for the vehicle's fuels (fill level ignored), sorted
 function ADRefuelChoice.getChoices(vehicle)
     local names, seen = {}, {}
-    local ok, destinations = pcall(ADTriggerManager.getRefuelDestinations, vehicle, true)
-    for _, item in pairs(ok and destinations or {}) do
+    for _, item in pairs(ADTriggerManager.getRefuelDestinations(vehicle, true) or {}) do
         local marker = ADGraphManager:getMapMarkerById(item.mapMarkerID)
         if marker ~= nil and marker.name ~= nil and not seen[marker.name] then
             seen[marker.name] = true
@@ -61,8 +60,8 @@ function ADRefuelChoice.getTriggerFarm(trigger)
         local object = candidates[i]
         if type(object) == "table" then
             if type(object.getOwnerFarmId) == "function" then
-                local ok, farmId = pcall(object.getOwnerFarmId, object)
-                if ok and farmId ~= nil then
+                local farmId = object:getOwnerFarmId()
+                if farmId ~= nil then
                     return farmId
                 end
             end
@@ -148,8 +147,8 @@ end
 
 local function getStartWayPoint(vehicle)
     if vehicle.getClosestWayPoint ~= nil then
-        local ok, id = pcall(vehicle.getClosestWayPoint, vehicle)
-        if ok and id ~= nil and id > 0 then
+        local id = vehicle:getClosestWayPoint()
+        if id ~= nil and id > 0 then
             return id
         end
     end
@@ -232,11 +231,16 @@ end
 
 function ADRefuelChoice.logFallback(vehicle, name)
     local now = g_time or 0
-    local last = vehicle.ad.refuelFallbackLog
-    if last ~= nil and last.name == name and now - last.time < ADRefuelChoice.LOG_INTERVAL then
+    -- per name: two names that take turns are each said once a minute, not every time
+    local said = vehicle.ad.refuelFallbackLog
+    if type(said) ~= "table" or said.name ~= nil then
+        said = {}
+        vehicle.ad.refuelFallbackLog = said
+    end
+    if said[name] ~= nil and now - said[name] < ADRefuelChoice.LOG_INTERVAL then
         return
     end
-    vehicle.ad.refuelFallbackLog = {name = name, time = now}
+    said[name] = now
     ADDiag.refuelChoiceUnusable(vehicle, name, not isTarget(name))
 end
 

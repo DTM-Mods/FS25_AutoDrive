@@ -48,8 +48,8 @@ end
 
 function ADDiag.distanceFromNetwork(vehicle)
     if ADGraphManager.getDistanceFromNetwork ~= nil then
-        local ok, distance = pcall(ADGraphManager.getDistanceFromNetwork, ADGraphManager, vehicle)
-        if ok and distance ~= nil then
+        local distance = ADGraphManager:getDistanceFromNetwork(vehicle)
+        if distance ~= nil then
             return math.floor(distance + 0.5)
         end
     end
@@ -58,22 +58,39 @@ end
 
 function ADDiag.closestWayPoint(vehicle)
     if vehicle.getClosestWayPoint ~= nil then
-        local ok, id = pcall(vehicle.getClosestWayPoint, vehicle)
-        if ok then
-            return id
-        end
+        return vehicle:getClosestWayPoint()
     end
     return nil
 end
 
 -- sends it to the players and writes it to the server log
 function ADDiag.send(vehicle, messageType, text, ...)
-    local args = {...}
     AutoDriveMessageEvent.sendMessageOrNotification(vehicle, messageType, text, ADDiag.DURATION, ...)
     if Logging ~= nil and AutoDrive.localize ~= nil then
-        local ok, full = pcall(function() return string.format(AutoDrive.localize(text), unpack(args)) end)
-        Logging.info("[AD] %s", ok and full or text)
+        Logging.info("[AD] %s", ADDiag.format(AutoDrive.localize(text), select("#", ...), ...))
     end
+end
+
+-- the text with the arguments filled in; the text as it is when they don't fit its format (a %s takes anything, the
+-- number formats a number), so a wrong message can't raise an error
+function ADDiag.format(text, count, ...)
+    if type(text) ~= "string" then
+        return tostring(text)
+    end
+    local args = {...}
+    local index = 0
+    for conversion in string.gmatch((string.gsub(text, "%%%%", "")), "%%[%-%+ #0]*%d*%.?%d*(%a)") do
+        index = index + 1
+        if index > count then
+            return text
+        end
+        if conversion == "s" then
+            args[index] = tostring(args[index])
+        elseif not (string.find("dioucxXeEfgG", conversion, 1, true) and type(args[index]) == "number") then
+            return text
+        end
+    end
+    return string.format(text, unpack(args, 1, index))
 end
 
 -------------------------------------------------------------------------------
@@ -176,8 +193,8 @@ function ADDiag.noRefuelStation(vehicle, ignoreFillLevel)
     end
     local stations = 0
     if ADTriggerManager ~= nil and ADTriggerManager.getRefuelTriggers ~= nil then
-        local ok, triggers = pcall(ADTriggerManager.getRefuelTriggers, vehicle, ignoreFillLevel)
-        stations = ok and triggers ~= nil and #triggers or 0
+        local triggers = ADTriggerManager.getRefuelTriggers(vehicle, ignoreFillLevel)
+        stations = triggers ~= nil and #triggers or 0
     end
     ADDiag.send(vehicle, ADMessagesManager.messageTypes.ERROR,
         "$l10n_AD_Driver_of; %s $l10n_AD_No_Refuel_Station; (%s, %s $l10n_AD_diag_stations;): $l10n_AD_hint_refuel;",
@@ -205,8 +222,8 @@ end
 function ADDiag.noRepairStation(vehicle)
     local workshops = 0
     if ADTriggerManager ~= nil and ADTriggerManager.getRepairTriggers ~= nil then
-        local ok, triggers = pcall(ADTriggerManager.getRepairTriggers)
-        workshops = ok and triggers ~= nil and #triggers or 0
+        local triggers = ADTriggerManager.getRepairTriggers()
+        workshops = triggers ~= nil and #triggers or 0
     end
     ADDiag.send(vehicle, ADMessagesManager.messageTypes.ERROR,
         "$l10n_AD_Driver_of; %s $l10n_AD_diag_noWorkshop; (%s, %s $l10n_AD_diag_workshops;): $l10n_AD_hint_repair;",

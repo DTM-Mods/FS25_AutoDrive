@@ -33,6 +33,7 @@ s.execute("""
     T = ADTicker
     TEXTS = TEXTS or {}
     g_i18n.getText = function(self, key) local x = TEXTS[key]; if x == nil then error("missing l10n " .. key) end return x end
+    g_i18n.hasText = function(self, key) return TEXTS[key] ~= nil end
     AutoDrive.localize = function(text) return (text:gsub("%$l10n_([%w_]+);", function(k) return g_i18n:getText(k) end)) end
     VEHICLES = {}
     function vehicle(name, farm)
@@ -204,19 +205,18 @@ s.execute("""
     g_gui = {getIsGuiVisible = function() return MENU end}
     MENU = false
     T.rebuildTimer = T.REBUILD_INTERVAL; T:update(16)
-    T:safeDraw()
+    T:draw()
 """)
 # TICK-020 full width at the very bottom
 assert s.eval("OVERLAYS") == 1 and s.eval("BAR[2]") == 0 and s.eval("BAR[3]") == 1   # full width, at the very bottom
 first = s.eval("DRAWN[1][1]")
-s.execute("DRAWN = {}; T:update(1000); T:safeDraw()")
+s.execute("DRAWN = {}; T:update(1000); T:draw()")
 # TICK-020 scrolls left
 assert s.eval("DRAWN[1][1]") < first                                           # moved left
-s.execute("T.offset = T.totalWidth * 3 + 0.01; DRAWN = {}; T:safeDraw()")
+s.execute("T.offset = T.totalWidth * 3 + 0.01; DRAWN = {}; T:draw()")
 # TICK-020 wraps around
 assert 0 <= s.eval("T.offset") < s.eval("T.totalWidth")                         # wraps around
-assert not s.eval("T.failed")
-s.execute("MENU = true; OVERLAYS = 0; T:safeDraw(); MENU = false; SETTINGS.tickerBar = false; T:safeDraw(); SETTINGS.tickerBar = true")
+s.execute("MENU = true; OVERLAYS = 0; T:draw(); MENU = false; SETTINGS.tickerBar = false; T:draw(); SETTINGS.tickerBar = true")
 # TICK-021 hidden in menus and with the setting off
 assert s.eval("OVERLAYS") == 0
 

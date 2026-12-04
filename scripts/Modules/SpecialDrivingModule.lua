@@ -237,14 +237,13 @@ ADSpecialDrivingModule.SWING_ROUND_SPEED = 8 -- km/h, PropaineX edit (3.8.1.4)
 -- PropaineX edit (3.5.0.4): drive like a semi while chasing a harvester's pipe (chaseCatchUp) with a trailer attached:
 -- * never steer tighter than TRAILER_TURN_RADIUS (a spot inside the turning circle used to make it drive in circles
 --   or fold the trailer): pure pursuit, the angle to the spot is capped at asin(distance / (2 * radius))
--- * jackknife guard: cab more than JACKKNIFE_ANGLE off the trailer -> wheels straight, at most STRAIGHTEN_SPEED, until
---   it is back under JACKKNIFE_RELEASE
+-- * jackknife guard: cab more than JACKKNIFE_ANGLE off the trailer -> wheels straight (no speed cap) until it
+--   is back under JACKKNIFE_RELEASE
 ADSpecialDrivingModule.TRAILER_TURN_RADIUS = 12   -- m
 -- PropaineX edit (3.9.1.4): 45/15 deg made it straighten at 8 km/h in every hard turn (slow, long lazy arcs); only a
 -- real fold now, and no speed cap (forward, a semi's trailer follows)
 ADSpecialDrivingModule.JACKKNIFE_ANGLE = 75       -- deg
 ADSpecialDrivingModule.JACKKNIFE_RELEASE = 60     -- deg
-ADSpecialDrivingModule.STRAIGHTEN_SPEED = 8       -- km/h
 ADSpecialDrivingModule.MIN_TRAILER_LENGTH = 4     -- m: shorter attachments (weights, small tools) don't count
 
 -- angle (deg, 0..180) between the cab and the first trailer hitched to it, nil without one

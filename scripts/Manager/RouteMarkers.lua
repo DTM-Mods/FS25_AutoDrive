@@ -165,28 +165,6 @@ function ADRouteMarkers:drawSummary(vehicle)
     setTextColor(1, 1, 1, 1)
 end
 
-function ADRouteMarkers.safeDrawSummary(vehicle)
-    if ADRouteMarkers.failed then
-        return
-    end
-    local ok, err = pcall(ADRouteMarkers.drawSummary, ADRouteMarkers, vehicle)
-    if not ok then
-        ADRouteMarkers.failed = true
-        Logging.warning("[AD] route problems can not be shown: %s", tostring(err))
-    end
-end
-
-function ADRouteMarkers.safeDraw(vehicle)
-    if ADRouteMarkers.failed then
-        return
-    end
-    local ok, err = pcall(ADRouteMarkers.draw, ADRouteMarkers, vehicle)
-    if not ok then
-        ADRouteMarkers.failed = true
-        Logging.warning("[AD] route problems can not be shown: %s", tostring(err))
-    end
-end
-
 -- big map of the menu: a square in the problem's color
 function ADRouteMarkers:drawOnMap(map)
     if map == nil or not ADRouteMarkers.isActive() or #self.problems == 0 then
@@ -206,20 +184,9 @@ function ADRouteMarkers:drawOnMap(map)
     end
 end
 
-function ADRouteMarkers.safeDrawOnMap(map)
-    if ADRouteMarkers.mapFailed then
-        return
-    end
-    local ok, err = pcall(ADRouteMarkers.drawOnMap, ADRouteMarkers, map)
-    if not ok then
-        ADRouteMarkers.mapFailed = true
-        Logging.warning("[AD] route problems can not be shown on the map: %s", tostring(err))
-    end
-end
-
 -- (the map element gets the extended draw function again in RoutePreview.lua)
 if InGameMenuMapFrame ~= nil and InGameMenuMapFrame.onDrawPostIngameMap ~= nil then
     InGameMenuMapFrame.onDrawPostIngameMap = Utils.appendedFunction(InGameMenuMapFrame.onDrawPostIngameMap, function(frame, element, ingameMap)
-        ADRouteMarkers.safeDrawOnMap(frame.ingameMapBase or ingameMap)
+        ADRouteMarkers:drawOnMap(frame.ingameMapBase or ingameMap)
     end)
 end

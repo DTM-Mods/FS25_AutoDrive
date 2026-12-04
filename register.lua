@@ -99,7 +99,6 @@ source(Utils.getFilename("scripts/Manager/UnloaderEscape.lua", g_currentModDirec
 source(Utils.getFilename("scripts/Manager/UnloaderClear.lua", g_currentModDirectory))
 source(Utils.getFilename("scripts/Manager/DriveThrough.lua", g_currentModDirectory))
 source(Utils.getFilename("scripts/Manager/StrappedLoad.lua", g_currentModDirectory))
-source(Utils.getFilename("scripts/Manager/PalletAreas.lua", g_currentModDirectory))
 source(Utils.getFilename("scripts/Manager/WorkSchedule.lua", g_currentModDirectory))
 source(Utils.getFilename("scripts/Manager/Statistics.lua", g_currentModDirectory))
 source(Utils.getFilename("scripts/Manager/WaypointActions.lua", g_currentModDirectory))

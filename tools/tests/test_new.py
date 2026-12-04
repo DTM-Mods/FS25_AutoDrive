@@ -420,8 +420,10 @@ def test_actor_hooks():
         AutoDriveMoveWayPointEvent.run({}, {getIsServer = function() return true end})
         assert(SEEN == nil)
         local ok = pcall(AutoDriveMoveWayPointEvent.run, {fail = true}, PLAYERS.B)
-        -- UNDO-065 also after an error in the event
-        assert(not ok and ADUndoManager.actorConnection == nil)
+        assert(not ok)
+        ADUndoManager:update(16)
+        -- UNDO-065 also after an error in the event, from the next frame on
+        assert(ADUndoManager.actorConnection == nil and #ADUndoManager.actorRuns == 0)
     """)
     # the own client connection of single player / host counts as local
     s.globals().setupNetwork(10, 1)

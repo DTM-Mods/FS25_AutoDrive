@@ -91,6 +91,17 @@ assert dest() == 2 and s.eval("MESSAGES[3].gone") is False and s.eval("MESSAGES[
 s.execute("FUELS = {}; ADRefuelChoice.set(VEHICLE, 'Other gone'); ADRefuelChoice.getDestination(VEHICLE, false); FUELS = {32}")
 # REFUEL-005 nothing needed: no message
 assert s.eval("#MESSAGES") == 3
+# two names that take turns: each said once a minute, not at every turn
+s.execute('g_time = 200000; ADRefuelChoice.set(VEHICLE, "Gone A"); ADRefuelChoice.getDestination(VEHICLE, false)')
+s.execute('ADRefuelChoice.set(VEHICLE, "Gone B"); ADRefuelChoice.getDestination(VEHICLE, false)')
+s.execute('ADRefuelChoice.set(VEHICLE, "Gone A"); ADRefuelChoice.getDestination(VEHICLE, false)')
+s.execute('ADRefuelChoice.set(VEHICLE, "Gone B"); ADRefuelChoice.getDestination(VEHICLE, false)')
+# REFUEL-005 two names taking turns: each said once
+assert s.eval("#MESSAGES") == 5 and s.eval("MESSAGES[4].name") == "Gone A" and s.eval("MESSAGES[5].name") == "Gone B"
+s.execute('g_time = 261000; ADRefuelChoice.set(VEHICLE, "Gone A"); ADRefuelChoice.getDestination(VEHICLE, false)')
+# REFUEL-005 and again after a minute
+assert s.eval("#MESSAGES") == 6
+s.execute("g_time = 61000")
 # no refuel point at all: nil, as before
 s.execute("SAVED = DESTS; DESTS = {}")
 # REFUEL-005 no refuel point at all: none

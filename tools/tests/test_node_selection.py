@@ -267,7 +267,7 @@ hud = read("scripts", "Hud.lua")
 # EDIT-024 wired into the HUD and the drawing, loaded once, translated
 assert "ADNodeSelection:mouseEvent(vehicle, posX, posY, isDown, isUp, button)" in hud
 assert hud.count("ADNodeSelection:finishMove(vehicle.ad.nodeToMoveId)") == 2
-assert "ADNodeSelection:updateGroupMove(vehicle)" in hud and "ADNodeSelection.safeDraw(vehicle)" in hud
+assert "ADNodeSelection:updateGroupMove(vehicle)" in hud and "ADNodeSelection:draw(vehicle)" in hud
 assert "ADNodeSelection:isSelected(point.id)" in read("scripts", "Specialization.lua")
 assert read("register.lua").count("scripts/Manager/NodeSelection.lua") == 1
 for f in os.listdir(os.path.join(MOD, "translations")):

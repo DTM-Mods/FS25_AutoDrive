@@ -189,8 +189,7 @@ function ADRouteCheck.isNearField(x, y, z)
     end
     local d = ADRouteCheck.FIELD_CHECK_DISTANCE
     for _, offset in ipairs({{0, 0}, {d, 0}, {-d, 0}, {0, d}, {0, -d}}) do
-        local ok, onField = pcall(AutoDrive.checkIsOnField, x + offset[1], y, z + offset[2])
-        if ok and onField then
+        if AutoDrive.checkIsOnField(x + offset[1], y, z + offset[2]) then
             return true
         end
     end

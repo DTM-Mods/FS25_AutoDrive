@@ -200,9 +200,9 @@ function ADStrappedLoad.stopFinished(task)
     end
     -- the fill level without the strapped part
     ADStrappedLoad.skip = true
-    local ok, fillLevel = pcall(AutoDrive.getAllFillLevels, task.trailers or AutoDrive.getAllUnits(task.vehicle) or {})
+    local fillLevel = AutoDrive.getAllFillLevels(task.trailers or AutoDrive.getAllUnits(task.vehicle) or {})
     ADStrappedLoad.skip = false
-    return ok and (fillLevel or 0) < 0.1
+    return (fillLevel or 0) < 0.1
 end
 
 -- AutoDrive.getObjectFillLevels: a unit without a tippable load of its own counts its strapped load (as full).
@@ -244,8 +244,8 @@ local function count(t)
 end
 
 local function objectName(object)
-    local ok, name = pcall(function() return object.getName ~= nil and object:getName() or nil end)
-    return tostring(ok and name or object.typeName or object.configFileName or object.i3dFilename or "?")
+    local name = object.getName ~= nil and object:getName() or nil
+    return tostring(name or object.typeName or object.configFileName or object.i3dFilename or "?")
 end
 
 function ADStrappedLoad.describeObject(unit, object, inBelts)
@@ -266,39 +266,34 @@ function ADStrappedLoad.describeObject(unit, object, inBelts)
 end
 
 function ADStrappedLoad.describe(vehicle, why)
-    local ok, err = pcall(function()
-        local name = tostring(vehicle.ad.stateModule:getName())
-        local units = AutoDrive.getAllUnits(vehicle) or {}
-        Logging.info("[AD] Strapped check %s (%s): %d unit(s), fill level %s, best price stop products %s",
-            name, why, #units, tostring(AutoDrive.getAllFillLevels(units)),
-            vehicle.ad.bestPriceActive == true and tostring(count(vehicle.ad.bestPriceProducts)) or "off")
-        for index, unit in ipairs(units) do
-            local belts = unit.spec_tensionBelts
-            local ual = unit.spec_universalAutoload
-            Logging.info("[AD]   unit %d %s: belts %s (fastened %s, held %d, in range %d), hasAL %s, Autoload %s (available %s, disabled %s, tracks %d, count %s, out of physics %s), APAL %s",
-                index, objectName(unit), tostring(belts ~= nil), tostring(belts ~= nil and belts.areAllBeltsFastened),
-                belts ~= nil and count(belts.objectsToJoint) or 0, belts ~= nil and count(belts.objectsInTensionBeltRange) or 0,
-                tostring(AutoDrive:hasAL(unit)), tostring(ual ~= nil), tostring(ual ~= nil and ual.isAutoloadAvailable),
-                tostring(ual ~= nil and ual.autoloadDisabled), ual ~= nil and count(ual.loadedObjects) or 0,
-                tostring(ual ~= nil and ual.totalUnloadCount), tostring(ual ~= nil and ual.palletsRemovedFromPhysics),
-                tostring(unit.spec_aPalletAutoLoader ~= nil))
-            local listed = {}
-            for _, data in pairs(belts ~= nil and belts.objectsToJoint or {}) do
-                local object = type(data) == "table" and data.object or nil
-                if object ~= nil and not listed[object] then
-                    listed[object] = true
-                    Logging.info("[AD]     %s", ADStrappedLoad.describeObject(unit, object, true))
-                end
-            end
-            for object, _ in pairs(ual ~= nil and ual.loadedObjects or {}) do
-                if type(object) == "table" and not listed[object] then
-                    listed[object] = true
-                    Logging.info("[AD]     %s", ADStrappedLoad.describeObject(unit, object, false))
-                end
+    local name = tostring(vehicle.ad.stateModule:getName())
+    local units = AutoDrive.getAllUnits(vehicle) or {}
+    Logging.info("[AD] Strapped check %s (%s): %d unit(s), fill level %s, best price stop products %s",
+        name, why, #units, tostring(AutoDrive.getAllFillLevels(units)),
+        vehicle.ad.bestPriceActive == true and tostring(count(vehicle.ad.bestPriceProducts)) or "off")
+    for index, unit in ipairs(units) do
+        local belts = unit.spec_tensionBelts
+        local ual = unit.spec_universalAutoload
+        Logging.info("[AD]   unit %d %s: belts %s (fastened %s, held %d, in range %d), hasAL %s, Autoload %s (available %s, disabled %s, tracks %d, count %s, out of physics %s), APAL %s",
+            index, objectName(unit), tostring(belts ~= nil), tostring(belts ~= nil and belts.areAllBeltsFastened),
+            belts ~= nil and count(belts.objectsToJoint) or 0, belts ~= nil and count(belts.objectsInTensionBeltRange) or 0,
+            tostring(AutoDrive:hasAL(unit)), tostring(ual ~= nil), tostring(ual ~= nil and ual.isAutoloadAvailable),
+            tostring(ual ~= nil and ual.autoloadDisabled), ual ~= nil and count(ual.loadedObjects) or 0,
+            tostring(ual ~= nil and ual.totalUnloadCount), tostring(ual ~= nil and ual.palletsRemovedFromPhysics),
+            tostring(unit.spec_aPalletAutoLoader ~= nil))
+        local listed = {}
+        for _, data in pairs(belts ~= nil and belts.objectsToJoint or {}) do
+            local object = type(data) == "table" and data.object or nil
+            if object ~= nil and not listed[object] then
+                listed[object] = true
+                Logging.info("[AD]     %s", ADStrappedLoad.describeObject(unit, object, true))
             end
         end
-    end)
-    if not ok then
-        Logging.info("[AD] Strapped check failed: %s", tostring(err))
+        for object, _ in pairs(ual ~= nil and ual.loadedObjects or {}) do
+            if type(object) == "table" and not listed[object] then
+                listed[object] = true
+                Logging.info("[AD]     %s", ADStrappedLoad.describeObject(unit, object, false))
+            end
+        end
     end
 end

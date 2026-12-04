@@ -273,31 +273,29 @@ function ADUnloadFilter.unloadALSelected(trailer, vehicle, unloadPosition)
         end
         return true
     end
-    local ok, err = pcall(function()
+    local hasBelts = trailer.setAllTensionBeltsActive ~= nil
+    if hasBelts then
         trailer:setAllTensionBeltsActive(false)
-        if ual.addPalletsToPhysicsForVehicle ~= nil then
-            ual.addPalletsToPhysicsForVehicle(trailer)
-        end
-        ual.buildObjectsToUnloadTable(trailer, unloadPosition)
-        local unloaded = 0
-        for object, unloadPlace in pairs(spec.objectsToUnload or {}) do
-            local fillType = ADUnloadFilter.getObjectProduct(object)
-            if fillType ~= nil and ADUnloadFilter.allowsProduct(vehicle, fillType) then
-                if ual.unloadObject(trailer, object, unloadPlace) then
-                    unloaded = unloaded + 1
-                end
-            elseif unloadPlace.node ~= nil then
-                delete(unloadPlace.node)
+    end
+    if ual.addPalletsToPhysicsForVehicle ~= nil then
+        ual.addPalletsToPhysicsForVehicle(trailer)
+    end
+    ual.buildObjectsToUnloadTable(trailer, unloadPosition)
+    local unloaded = 0
+    for object, unloadPlace in pairs(spec.objectsToUnload or {}) do
+        local fillType = ADUnloadFilter.getObjectProduct(object)
+        if fillType ~= nil and ADUnloadFilter.allowsProduct(vehicle, fillType) then
+            if ual.unloadObject(trailer, object, unloadPlace) then
+                unloaded = unloaded + 1
             end
+        elseif unloadPlace.node ~= nil then
+            delete(unloadPlace.node)
         end
-        spec.objectsToUnload = {}
-        -- what stays on the trailer is strapped again
-        if next(spec.loadedObjects) ~= nil then
-            trailer:setAllTensionBeltsActive(true)
-        end
-    end)
-    if not ok then
-        Logging.warning("[AD] Unload products: unloading with Universal Autoload failed: %s", tostring(err))
+    end
+    spec.objectsToUnload = {}
+    -- what stays on the trailer is strapped again
+    if hasBelts and next(spec.loadedObjects) ~= nil then
+        trailer:setAllTensionBeltsActive(true)
     end
     return true
 end
@@ -495,8 +493,7 @@ function ADUnloadFilter.installLoadHook(trailer)
         if not original(self, object, ...) then
             return false
         end
-        local ok, allowed = pcall(ADUnloadFilter.allowsLoad, self, object)
-        return not ok or allowed
+        return ADUnloadFilter.allowsLoad(self, object)
     end
     ual.adLoadFilterInstalled = true
     return true

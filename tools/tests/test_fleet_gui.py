@@ -119,16 +119,5 @@ texts = [s.eval("ADSendToGui.getRowText(TARGETS[%d])" % i) for i in range(1, s.e
 # FLEET-020 by folder, then name (case ignored), the folder before the name, the distance in km; no debug target
 assert texts == ["Barn  (0.1 km)", "Sell > Apple Shop  (0.0 km)", "Sell > mill  (2.5 km)"], texts
 
-# --- the map: a failing draw stops the fleet drawing with one warning
-s.execute("""
-    WARNINGS = {}
-    Logging.warning = function(fmt, ...) table.insert(WARNINGS, string.format(fmt, ...)) end
-    AutoDrive.getSetting = function(name) return name == "showFleetOnMap" end
-    ADFleetMap.getVehicles = function() error("boom") end
-    ADFleetMap.safeDraw({}); ADFleetMap.safeDraw({})
-""")
-# FLEET-042 one warning, then no more drawing
-assert s.eval("#WARNINGS") == 1 and "fleet on the map can not draw" in s.eval("WARNINGS[1]") and s.eval("ADFleetMap.drawFailed")
-
 print("OK: fleet overview screen (unload list in the row, refresh every second, enter / start-stop / double click, "
-      "statistics views and requests, reset), send-to targets, a failing map draw")
+      "statistics views and requests, reset), send-to targets")

@@ -401,8 +401,8 @@ function AutoDriveHud:drawHud(vehicle)
                 element:onDraw(vehicle, uiScale)
             end
             -- Overdrive: the selected waypoint next to the HUD
-            ADWaypointPanel.safeDraw(vehicle, self)
-            ADNodeSelection.safeDraw(vehicle)
+            ADWaypointPanel:draw(vehicle, self)
+            ADNodeSelection:draw(vehicle)
         end
 	end
 end

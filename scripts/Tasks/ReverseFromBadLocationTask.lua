@@ -62,7 +62,9 @@ function ReverseFromBadLocationTask:update(dt)
         self.forwardsTarget = {x=x, y=y, z=z}
         self.vehicle.ad.specialDrivingModule:driveToPoint(dt, self.forwardsTarget, 8, false, 0.5, 8)
     else
+        -- PropaineX edit (od.94): finished once; the limit check below finished it a second time in the same frame
         self:finished()
+        return
     end
 
     local vehicleX, _, vehicleZ = getWorldTranslation(self.vehicle.components[1].node)

@@ -78,6 +78,8 @@ what happens when the harvester leaves or finishes. Code: `scripts/Manager/Unloa
   for 4 seconds, and with an object at one front corner then turns away from it forward; it stops at the latest 10 m
   from where it started (`MAX_DISTANCE`, AutoDrive used 30 m) or after 20 seconds. Crop is no object: the fruit
   sensors are not asked, so crop ahead does not keep it reversing or turning. It leaves the trailer cover as it is.
+- **HARV-061** Backing out ends once: when the front is clear in the same update as the 10 m or 20 second limit is
+  reached, the task is finished (and the mode told) only once, not twice in one frame.
 
 ## Sideways harvesters (Nexat)
 - **HARV-070** A trailed harvester module mounted more than 45 degrees off its carrier's direction (the Nexat, whose

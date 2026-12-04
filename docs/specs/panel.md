@@ -14,8 +14,7 @@ Every change is one undo step. Code: `scripts/Gui/WaypointPanel.lua`, `scripts/E
   screen and, with the ticker on, never behind the ticker.
 - **PANEL-005** Waypoint numbers with 5 digits fit into the title and the connection rows.
 - **PANEL-006** A mouse event over the panel is used by it; one outside it is not.
-- **PANEL-007** An error while building the panel switches the panel off and writes it to the log, instead of
-  breaking the HUD.
+- ~~**PANEL-007**~~ Retired in od.94: the panel no longer catches errors (no pcall in shipped code, PKG-020).
 
 ## Connections and road
 - **PANEL-010** The panel lists every neighboring waypoint with the kind of connection (out, in, both ways, reverse

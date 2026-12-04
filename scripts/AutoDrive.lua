@@ -747,8 +747,6 @@ function AutoDrive:update(dt)
 		ADStatistics:update(dt)
 		ADUnloaderEscape:update(dt)
 		ADGroundUnload:update(dt)
-		-- Overdrive: taller pallet areas at selling points (pallets stacked high on tall trucks)
-		ADPalletAreas:update(dt)
 	end
 
 	ADMessagesManager:update(dt)
@@ -766,7 +764,7 @@ end
 function AutoDrive:draw()
 	ADDrawingManager:draw()
 	ADMessagesManager:draw()
-	ADTicker:safeDraw()
+	ADTicker:draw()
 end
 
 function AutoDrive:constructionScreenDraw()

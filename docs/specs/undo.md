@@ -87,8 +87,8 @@ all players as one event. Code: `scripts/Manager/UndoManager.lua`, `scripts/Even
   delete) is that client's own undo step, also when the server runs its own copy of the event later; the other
   clients still get it once. The host's own changes are the local owner's.
 - **UNDO-065** While a client's network event runs on the server, the undo manager knows the client as the actor;
-  afterwards, also after an error in the event, nobody is. The own connection of the host counts as the local
-  player.
+  afterwards nobody is; after an error in the event nobody is from the next frame on. The own connection of the host
+  counts as the local player.
 - **UNDO-066** In multiplayer the undo manager writes diagnostic lines starting with `[AD Undo]` to the log
   (steps recorded, undo requests and their result, the HUD state on a client); in single player it writes none. A
   player name with percent signs does not break the log.

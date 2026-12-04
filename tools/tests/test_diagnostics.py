@@ -78,6 +78,7 @@ USED = set()
 def check(call, *must, typ=3):
     """run the call, localize the message in every language like the game, return the English text"""
     n = s.eval("#SENT")
+    s.globals().TEXTS = s.table_from(ALL["en"])
     s.execute(call)
     # DIAG-001 one message per call
     assert s.eval("#SENT") == n + 1, call
@@ -109,6 +110,8 @@ def check(call, *must, typ=3):
     # the server log gets the same message
     # DIAG-001 written to the server log
     assert s.eval("LOG[#LOG]") is not None
+    # DIAG-002 the log line is the whole message, filled in
+    assert s.eval("LOG[#LOG]") == "[AD] " + english, (s.eval("LOG[#LOG]"), english)
     return english
 
 
@@ -218,6 +221,14 @@ for name in ["ERROR_STOPPED", "ERROR_NO_PATH_FOUND", "IS_STUCK", "BLOCKED_BY_OBJ
     # DIAG-040 a Courseplay hint for each info the ticker shows
     assert "AD_cpHint_" + name in ALL["en"], name
 assert "AD_cpHint_" in ticker
+
+# DIAG-002 arguments that don't fit the text: the bare text, no error
+assert s.eval('ADDiag.format("a %s b %s", 1, "x")') == "a %s b %s"
+assert s.eval('ADDiag.format("%d m", 1, "far")') == "%d m"
+assert s.eval('ADDiag.format("%d m, %.1f km/h, %s, 100%%", 3, 12, 3.25, nil)') == "12 m, 3.2 km/h, nil, 100%"
+assert s.eval('ADDiag.format("%s", 1, true)') == "true"
+assert s.eval('ADDiag.format("no arguments", 0)') == "no arguments"
+assert s.eval('ADDiag.format("100%%s done", 0)') == "100%s done"
 
 print("OK: diagnostics (path finding: no route vs blocked, cannot reach, stuck with next waypoint / distance / speed / blocker, exit field, "
       "no target, refuel: fuels and stations, repair: damaged units and workshops, park: tool, helper mode, AI active, AI job, "

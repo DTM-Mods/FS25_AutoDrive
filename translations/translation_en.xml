@@ -30,9 +30,9 @@
 		<text name="input_ADSelectPreviousTargetUnload"				text="AD: Select Previous Unload" />
 		<text name="input_ADActivateDebug"								text="AD: Edit Mode" />
 		<text name="input_ADDisplayMapPoints"							text="AD: Show waypoints" />
-		<text name="input_ADDebugSelectNeighbor"						text="AD: Select Neighbour Point" />
-		<text name="input_ADDebugChangeNeighbor"						text="AD: Select next Neighbour Point" />
-		<text name="input_ADDebugPreviousNeighbor"						text="AD: Select previous Neighbour Point" />
+		<text name="input_ADDebugSelectNeighbor"						text="AD: Select Neighbor Point" />
+		<text name="input_ADDebugChangeNeighbor"						text="AD: Select next Neighbor Point" />
+		<text name="input_ADDebugPreviousNeighbor"						text="AD: Select previous Neighbor Point" />
 		<text name="input_ADDebugCreateConnection"						text="AD: Toggle connection between" />
 		<text name="input_ADDebugToggleConnectionInverted"				text="AD: Toggle connection between inverted" />
 		<text name="input_ADDebugCreateMapMarker"						text="AD: Create/Edit Target" />

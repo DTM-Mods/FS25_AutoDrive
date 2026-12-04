@@ -192,8 +192,7 @@ function ADTicker:updateServer(dt)
     self.reasonTimer = 0
     for _, vehicle in pairs(AutoDrive.getAllVehicles() or {}) do
         if vehicle.ad ~= nil and vehicle.ad.stateModule ~= nil and vehicle.ad.stateModule.setWaitReason ~= nil then
-            local ok, reason = pcall(ADTicker.getWaitReason, vehicle)
-            vehicle.ad.stateModule:setWaitReason(ok and reason or "")
+            vehicle.ad.stateModule:setWaitReason(ADTicker.getWaitReason(vehicle) or "")
         end
     end
 end
@@ -239,8 +238,8 @@ function ADTicker.getCpHint(name)
     if g_i18n.hasText ~= nil and not g_i18n:hasText(key) then
         return nil
     end
-    local ok, text = pcall(g_i18n.getText, g_i18n, key)
-    if ok and text ~= nil and text ~= "" and not text:find("Missing", 1, true) then
+    local text = g_i18n:getText(key)
+    if text ~= nil and text ~= "" and not text:find("Missing", 1, true) then
         return text
     end
     return nil
@@ -261,8 +260,8 @@ function ADTicker.getCourseplayInfos()
     local infos = {}
     for _, vehicle in pairs(AutoDrive.getAllVehicles() or {}) do
         if vehicle.getCpActiveInfoTexts ~= nil and ADTicker.isOwnVehicle(vehicle) then
-            local ok, active = pcall(vehicle.getCpActiveInfoTexts, vehicle)
-            if ok and active ~= nil then
+            local active = vehicle:getCpActiveInfoTexts()
+            if active ~= nil then
                 for _, infoText in pairs(active) do
                     local text = infoText.getText ~= nil and infoText:getText() or infoText.text
                     if text ~= nil and text ~= "" then
@@ -464,17 +463,6 @@ function ADTicker:draw()
         x = x + getTextWidth(size, self.SEPARATOR)
     end
     setTextColor(1, 1, 1, 1)
-end
-
-function ADTicker:safeDraw()
-    if self.failed then
-        return
-    end
-    local ok, err = pcall(self.draw, self)
-    if not ok then
-        self.failed = true
-        Logging.error("[AD] ticker switched off after an error: %s", tostring(err))
-    end
 end
 
 ADTicker.installMessageHooks()

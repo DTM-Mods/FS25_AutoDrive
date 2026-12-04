@@ -1,7 +1,7 @@
 # Load products and strapped load (LOAD)
 Choose which pallets Universal Autoload picks up while AutoDrive loads, and count pallets and bales held by the
 game's tension belts as load, released only where they are sold. Code: `scripts/Manager/UnloadFilter.lua` (load
-products), `scripts/Manager/StrappedLoad.lua`, `scripts/Manager/PalletAreas.lua`.
+products), `scripts/Manager/StrappedLoad.lua`.
 
 ## Load products
 - **LOAD-001** Without a load list Universal Autoload loads AutoDrive's own fill type and nothing is hooked; with a
@@ -39,9 +39,6 @@ products), `scripts/Manager/StrappedLoad.lua`, `scripts/Manager/PalletAreas.lua`
   price and the unload list.
 
 ## Pallet areas
-- **LOAD-030** The pallet triggers of every unloading station can be made taller by a factor (`HEIGHT_FACTOR`, a
-  constant in the code, not a setting). This build ships it switched off, with factor 1: no trigger is changed and
-  nothing is logged.
-- **LOAD-031** With a factor, only pallet triggers are changed, to that factor times their height, taken out of and
-  back into physics, once each, also for stations placed later (checked every 10 seconds), on the server; a failure
-  leaves a trigger as it was; when none is found a report says so; it is logged.
+- ~~**LOAD-030**~~ Retired in od.94: taller pallet areas shipped switched off (factor 1) and was removed;
+  AutoDrive never changes the pallet triggers of unloading stations.
+- ~~**LOAD-031**~~ Retired in od.94 with LOAD-030.

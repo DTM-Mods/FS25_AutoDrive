@@ -233,7 +233,7 @@ check(lua, "back out: an object ahead, at most 10 m", """
     sensors(true, false, false, false); local t = backOut(); t:update(16); t:update(4000); t:update(4000)
     assert(REVERSES == 3 and DONE == 0)
     TRUCK.z = -9.5; t:update(16); assert(DONE == 0)
-    TRUCK.z = -10.5; t:update(16); assert(DONE >= 1)
+    TRUCK.z = -10.5; t:update(16); assert(DONE == 1)
     assert(COVER_CALLS == 0)
 """)
 # HARV-060 an object at a front corner: once the front is clear it turns away forward
@@ -244,7 +244,13 @@ check(lua, "back out: an object at a front corner turns away forward", """
 # HARV-060 20 s at most
 check(lua, "back out: 20 s at most", """
     sensors(true, false, false, false); local t = backOut(); t:update(16); assert(DONE == 0)
-    t:update(19000); assert(DONE == 0); t:update(1000); assert(DONE >= 1)
+    t:update(19000); assert(DONE == 0); t:update(1000); assert(DONE == 1)
+""")
+# HARV-061 front clear in the same update as the 10 m / 20 s limit: finished once, not twice
+check(lua, "back out: finished once in one update", """
+    sensors(false, false, false, false); local t = backOut(); t:update(16); assert(DONE == 0)
+    TRUCK.z = -10.5; t:update(4000); assert(DONE == 1)
+    t = backOut(); t:update(16); t:update(19984); assert(DONE == 1)
 """)
 
 # ---------------------------------------------------------------------------------------------------------------------

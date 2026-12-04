@@ -583,7 +583,7 @@ function AutoDrive:onDrawUIInfo()
 
     if AutoDrive.getSetting("showHUD") then
         -- Overdrive: the route problem count under the HUD, before it so the HUD's lists cover it
-        ADRouteMarkers.safeDrawSummary(self)
+        ADRouteMarkers:drawSummary(self)
         AutoDrive.Hud:drawHud(self)
     end
     if AutoDrive.getSetting("showNextPath") == true then
@@ -603,7 +603,7 @@ function AutoDrive:onDrawUIInfo()
     end
     ADRouteCheck:draw(self)
     -- Overdrive: route problems marked where they are while the editor is on
-    ADRouteMarkers.safeDraw(self)
+    ADRouteMarkers:draw(self)
     ADWaypointActions.drawEditor(self)
     ADRoutePreview:draw(self)
 

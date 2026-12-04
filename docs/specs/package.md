@@ -19,3 +19,9 @@ zip within GIANTS' limits. Code: `modDesc.xml`, `register.lua`, `tools/build_mod
   bundles one after another; scripts the game loads itself as specializations stay separate. So the zip stays under
   128 files and every Lua file under 0.5 MB.
 - **PKG-012** Every script `register.lua` loads exists, and the new scripts are loaded once.
+
+## Code rules
+- **PKG-020** No shipped Lua script calls `pcall` or `xpcall` (since od.94): where a function another mod or the
+  game may not have is called, the code checks that it exists instead, and an error in Overdrive's own code is not
+  hidden (the ticker, the fleet on the map, the waypoint panel, the waypoint selection, the route problem markers and
+  the route preview no longer switch themselves off after an error).

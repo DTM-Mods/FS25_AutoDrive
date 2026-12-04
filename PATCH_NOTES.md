@@ -3,6 +3,25 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.94 (2026-12-03): fixes from the specs review
+*Untested in the game. TEST BUILD, not in /FTPness. Offline suite, spec check and CI checks passed. Everything in
+od.93 and od.92 below is in this build too.*
+
+- Fixed: backing out of a bad spot could finish twice in one frame (front clear in the same update as the 10 m or
+  20 second limit), so the mode was told twice that the task was done.
+- Fixed: with two chosen refuel targets that can't be used, taking turns, the "refuels at the nearest instead"
+  message came every time instead of once a minute per name.
+- Changed: Overdrive's own code no longer catches errors with pcall. Calls to functions another mod or the game may
+  not have check that they exist instead. The ticker, the fleet on the map, the waypoint panel, the waypoint
+  selection, the route problem markers and the route preview no longer switch themselves off after an error: an
+  error now shows in the log every time it happens, so it can be found and fixed. **Please check the log after
+  playing with this build.**
+- The server's log line of a diagnostic message is the bare text when its arguments don't fit (no error).
+- Removed: taller pallet areas at selling points. It was switched off (it moved some pallet triggers and rope pallets
+  stopped selling), so nothing changes in the game.
+- Text: the key binding names say "Neighbor"; the README's route check and jackknife guard describe what the code
+  does.
+
 ## 3.0.1.4-od.93 (2026-12-02): od.92 review: a truck parked ahead of the header still moves aside
 *Untested in the game. TEST BUILD (GitHub pre-release), not in /FTPness. Offline suite (65 checks on the unloader
 approach, 9 new), CI checks and Lua 5.1 compile passed. Everything in od.92 below is in this build too.*

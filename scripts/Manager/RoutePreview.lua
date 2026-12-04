@@ -201,24 +201,12 @@ function ADRoutePreview:drawOnMap(map, isHudMap)
     end
 end
 
--- a failing map draw must not break the map: draw once more only if it worked
-function ADRoutePreview.safeDrawOnMap(map, isHudMap)
-    if ADRoutePreview.mapDrawFailed then
-        return
-    end
-    local ok, err = pcall(ADRoutePreview.drawOnMap, ADRoutePreview, map, isHudMap)
-    if not ok then
-        ADRoutePreview.mapDrawFailed = true
-        Logging.warning("[AD] route preview can not draw on the map: %s", tostring(err))
-    end
-end
-
 function ADRoutePreview.installMapHooks()
     local mission = g_currentMission
     if not ADRoutePreview.hudMapHooked and mission ~= nil and mission.hud ~= nil and mission.hud.ingameMap ~= nil and mission.hud.ingameMap.drawFields ~= nil then
         ADRoutePreview.hudMapHooked = true
         mission.hud.ingameMap.drawFields = Utils.appendedFunction(mission.hud.ingameMap.drawFields, function(map)
-            ADRoutePreview.safeDrawOnMap(map, true)
+            ADRoutePreview:drawOnMap(map, true)
         end)
     end
 end
@@ -227,7 +215,7 @@ end
 if InGameMenuMapFrame ~= nil and InGameMenuMapFrame.onDrawPostIngameMap ~= nil then
     InGameMenuMapFrame.onDrawPostIngameMap = Utils.appendedFunction(InGameMenuMapFrame.onDrawPostIngameMap, function(frame, element, ingameMap)
         if ADRoutePreview.legs ~= nil then
-            ADRoutePreview.safeDrawOnMap(frame.ingameMapBase or ingameMap, false)
+            ADRoutePreview:drawOnMap(frame.ingameMapBase or ingameMap, false)
         end
     end)
     if InGameMenuMapFrame.onLoadMapFinished ~= nil then
