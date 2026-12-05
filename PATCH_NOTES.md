@@ -4,9 +4,9 @@ Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive
 Newest first. "Untested" means it has not been tried in the game yet.
 
 ## 3.0.1.4-od.95 (2026-12-05): a truck behind the harvester on the wrong side drives round instead of freezing
-*Untested in the game. TEST BUILD (GitHub pre-release), not in /FTPness. Offline suite (new: 49 checks on the
-hand-over to the chase, with the real unloader mode, task queue, harvest manager and tasks), spec check and CI
-checks passed.*
+*Untested in the game. Full release, live in /FTPness since 2026-12-05 (the server loads it after a restart).
+Offline suite (new: 49 checks on the hand-over to the chase, with the real unloader mode, task queue, harvest
+manager and tasks), spec check and CI checks passed.*
 
 - Fixed: a truck that was called while it stood lined up behind the harvester was handed straight to the chase, also
   when it stood on the wrong side for the harvester's "Chase side" setting (forced to left or right, the truck
