@@ -80,13 +80,26 @@ function CatchCombinePipeTask:new(vehicle, combine)
     return o
 end
 
+-- od.95: the unloader is on the side the chase (FollowCombineTask) runs on, asked the way the chase asks it (the
+-- chase position of this frame, not the planning one). The chase ends in its first frame when it is not: the
+-- harvester's "Chase side" forced to left / right and the truck behind it on the other side. Handed over from setUp
+-- anyway, a truck behind a standing Courseplay forage harvester went round every few frames (called -> handed to the
+-- chase -> turned away -> HandleHarvesterTurnTask without Courseplay turn data gives up -> waits for a call -> called
+-- again) and never got a drive command, the harvester waiting for a trailer under its spout (2026-12-05).
+function CatchCombinePipeTask:isOnChaseSide()
+    local mode = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]
+    mode:getPipeChasePosition()
+    return mode:isUnloaderOnCorrectSide()
+end
+
 function CatchCombinePipeTask:setUp()
     CatchCombinePipeTask.debugMsg(self.vehicle, "CatchCombinePipeTask:setUp()")
     local angleToCombineHeading = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]:getAngleToCombineHeading()
     local angleToCombine = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]:getAngleToCombine()
 
+    -- od.95: lined up, but only on the chase side (isOnChaseSide); on the other side it plans its route like any other
     if angleToCombineHeading < 35 and angleToCombine < 90 and AutoDrive.getDistanceBetween(self.vehicle, self.combine) < 60
-        and not self.combine.ad.isFixedPipeChopper then
+        and not self.combine.ad.isFixedPipeChopper and self:isOnChaseSide() then
         self:finished()
     end
     self.trailers, _ = AutoDrive.getAllUnits(self.vehicle)

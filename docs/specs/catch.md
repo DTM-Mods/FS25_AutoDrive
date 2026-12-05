@@ -66,3 +66,17 @@ out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTas
   forage harvester) and the unloader is on the same farmland as the combine, beside or behind it (not in front), the
   catch-up route is skipped: a running path search is canceled, the count of new paths starts again, and the unloader
   chases the pipe straight away; otherwise it plans its way as before.
+- **CATCH-041** The hand-over to the chase without a catch-up route, which AutoDrive gives an unloader that is called
+  while it is lined up behind the harvester, happens only when the unloader is on the side the chase runs on: with
+  the harvester's Chase side on Auto anywhere behind it, with Chase side forced to left or right on that side or
+  within the harvester's width, and anywhere behind it while Courseplay maneuvers (the chase then runs behind).
+  Behind it on the other side of a forced Chase side, it plans its catch-up route to the chase position, like an
+  unloader that is not lined up.
+- **CATCH-042** An unloader that the chase turns away for being on the wrong side of a Courseplay harvester (the
+  chase ends, the turn that follows has no turn data from Courseplay and gives up, the unloader waits for a call and
+  is called again at once) plans a catch-up route on that call. It does not go round between waiting for a call and
+  chasing without ever being told to drive, as it did every few frames behind a standing forage harvester with a
+  forced Chase side, the harvester waiting for a trailer under its spout.
+- **CATCH-043** Chase side forced to left on a Courseplay forage harvester that stands and waits to be unloaded, the
+  unloader parked close behind it and to its right: the unloader drives round to the harvester's left side and the
+  harvester starts working again. [manual]
