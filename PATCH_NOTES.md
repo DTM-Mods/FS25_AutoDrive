@@ -3,6 +3,20 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.96 (2026-12-07, PropaineX): strapped/pallet loads start selling sooner on approach and stay unlocked until clear of the trigger
+*Untested in the game. Offline tests (`test_strapped_load.py`, `test_bestprice.py`, `test_unloadfilter.py`) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 de6494f5...a077; od.95 archived 20261207-091128).*
+
+- Fixed: long pallet trailers (e.g. Krone Profi Liner) drove the front of the trailer past shorter sell triggers
+  before `isTargetReached()` finally unlocked the pallets, leaving the front stack unsold and the truck parked
+  waiting. `ADStrappedLoad.updateApproach` now unlocks sellable pallets 25 m before the unload target (keeping
+  belts visually closed while rolling in) so the front of the trailer sells as soon as it enters the trigger.
+- Fixed: the settle window resets on arrival at the target, and any leftover pallets stay unlocked while the
+  truck pulls away (`ADStrappedLoad.updatePendingRelocks`) until 25 m clear of the trigger (or all sold / 30 s
+  max / AutoDrive stopped), so the rear of the trailer can also finish selling as it rolls through.
+- Fixed: `ADStrappedLoad.stopFinished` no longer traps trucks with `ALUnload = 0` at a trigger if a station does
+  not buy part of a UAL-tracked pallet load, and `UnloadAtDestinationTask:abort()` / `continue()` now re-lock
+  any released pallets cleanly.
+
 ## 3.0.1.4-od.95 (2026-12-05): a truck behind the harvester on the wrong side drives round instead of freezing
 *Untested in the game. Full release, live in /FTPness since 2026-12-05 (the server loads it after a restart).
 Offline suite (new: 49 checks on the hand-over to the chase, with the real unloader mode, task queue, harvest

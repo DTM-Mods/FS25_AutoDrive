@@ -16,6 +16,10 @@ ADStrappedLoad = {}
 
 ADStrappedLoad.SETTLE_TIME = 5000      -- ms without a sale before the stop is done
 ADStrappedLoad.MAX_TIME = 60000        -- ms at most at one stop
+ADStrappedLoad.APPROACH_DISTANCE = 25  -- m before the unload target: release sellable pallets early while rolling in
+ADStrappedLoad.LEAVE_DISTANCE = 25     -- m past the unload target: keep leftover pallets unlocked until the trailer clears the trigger
+ADStrappedLoad.LEAVE_MAX_TIME = 30000  -- ms at most to keep pallets unlocked while pulling away
+ADStrappedLoad.pendingRelocks = {}     -- vehicle -> {stop, x, z, deadline}
 
 -- a pallet or a bale (the same test as Universal Autoload); vehicles, logs etc. strapped on a trailer are no load
 function ADStrappedLoad.isSellable(object)
@@ -94,42 +98,106 @@ local function isGone(object)
     return node ~= nil and entityExists ~= nil and not entityExists(node)
 end
 
--- UnloadAtDestinationTask at the target (server): releases what is sold here and waits while the selling point
--- takes it. Returns true while it holds the vehicle.
-function ADStrappedLoad.updateStop(task, dt)
+local function createStop(task, early)
     local vehicle = task.vehicle
-    local stop = task.strappedStop
-    if stop == nil then
-        stop = {units = {}, objects = {}, opened = {}, done = false, started = g_time, lastChange = g_time}
-        task.strappedStop = stop
-        for _, unit in ipairs(AutoDrive.getAllUnits(vehicle) or {}) do
-            ADStrappedLoad.releaseForStop(vehicle, unit, stop)
-        end
-        ADStrappedLoad.describe(vehicle, "at the unload target")
-        stop.left = #stop.objects
-        stop.done = #stop.objects == 0
-        if not stop.done then
-            Logging.info("[AD] %s: released %d pallets / bales to sell here (%d trailer(s) opened completely)",
-                tostring(vehicle.ad.stateModule:getName()), #stop.objects, #stop.opened)
-        end
+    ADStrappedLoad.flushPendingRelock(vehicle)
+    local stop = {units = {}, objects = {}, opened = {}, done = false, early = early == true, started = g_time, lastChange = g_time}
+    task.strappedStop = stop
+    for _, unit in ipairs(AutoDrive.getAllUnits(vehicle) or {}) do
+        ADStrappedLoad.releaseForStop(vehicle, unit, stop)
     end
-    if stop.done then
-        return false
+    ADStrappedLoad.describe(vehicle, early and "approaching the unload target" or "at the unload target")
+    stop.left = #stop.objects
+    stop.done = #stop.objects == 0
+    if not stop.done then
+        Logging.info("[AD] %s: released %d pallets / bales to sell here (%d trailer(s) opened completely)%s",
+            tostring(vehicle.ad.stateModule:getName()), #stop.objects, #stop.opened, early and " (early on approach)" or "")
     end
+    return stop
+end
 
+local function countLeft(stop)
     local left = 0
     for _, object in ipairs(stop.objects) do
         if not isGone(object) then
             left = left + 1
         end
     end
+    return left
+end
+
+-- UnloadAtDestinationTask while driving in (before isTargetReached): release sellable pallets early once close
+-- to the unload target so the front of a long trailer sells as it rolls across the trigger, without stopping yet.
+function ADStrappedLoad.updateApproach(task)
+    local vehicle = task.vehicle
+    if vehicle == nil or vehicle.components == nil or vehicle.components[1] == nil then
+        return
+    end
+    local stop = task.strappedStop
+    if stop ~= nil then
+        if not stop.done then
+            local left = countLeft(stop)
+            if left ~= stop.left then
+                stop.left = left
+                stop.lastChange = g_time
+            end
+        end
+        return
+    end
+    local dpm = vehicle.ad ~= nil and vehicle.ad.drivePathModule or nil
+    local target = dpm ~= nil and dpm.getLastWayPoint ~= nil and dpm:getLastWayPoint() or nil
+    if target == nil and task.destinationID ~= nil and ADGraphManager ~= nil and ADGraphManager.getWayPointById ~= nil then
+        target = ADGraphManager:getWayPointById(task.destinationID)
+    end
+    if target == nil or getWorldTranslation == nil or MathUtil == nil then
+        return
+    end
+    local vx, _, vz = getWorldTranslation(vehicle.components[1].node)
+    local dist = MathUtil.vector2Length(vx - target.x, vz - target.z)
+    if dist <= ADStrappedLoad.APPROACH_DISTANCE then
+        createStop(task, true)
+    end
+end
+
+-- UnloadAtDestinationTask at the target (server): releases what is sold here and waits while the selling point
+-- takes it. Returns true while it holds the vehicle.
+function ADStrappedLoad.updateStop(task, dt)
+    local vehicle = task.vehicle
+    local stop = task.strappedStop
+    if stop == nil then
+        stop = createStop(task, false)
+    elseif stop.early then
+        -- Arrived at the target after early release: start the full settle window from arrival.
+        stop.early = false
+        stop.started = g_time
+        stop.lastChange = g_time
+    end
+    if stop.done then
+        return false
+    end
+
+    local left = countLeft(stop)
     if left ~= stop.left then
         stop.left = left
         stop.lastChange = g_time
     end
     if left == 0 or g_time - stop.lastChange >= ADStrappedLoad.SETTLE_TIME or g_time - stop.started >= ADStrappedLoad.MAX_TIME then
-        ADStrappedLoad.relock(stop)
-        Logging.info("[AD] %s: %d of %d pallets / bales sold here", tostring(vehicle.ad.stateModule:getName()), #stop.objects - left, #stop.objects)
+        if left > 0 and vehicle.components ~= nil and vehicle.components[1] ~= nil
+            and getWorldTranslation ~= nil and MathUtil ~= nil then
+            -- Keep leftover pallets unlocked while the trailer pulls clear of the sell trigger
+            local vx, _, vz = getWorldTranslation(vehicle.components[1].node)
+            ADStrappedLoad.pendingRelocks[vehicle] = {
+                stop = stop,
+                x = vx,
+                z = vz,
+                deadline = g_time + ADStrappedLoad.LEAVE_MAX_TIME
+            }
+            Logging.info("[AD] %s: %d of %d pallets / bales sold here (keeping remaining unlocked until clear of trigger)",
+                tostring(vehicle.ad.stateModule:getName()), #stop.objects - left, #stop.objects)
+        else
+            ADStrappedLoad.relock(stop)
+            Logging.info("[AD] %s: %d of %d pallets / bales sold here", tostring(vehicle.ad.stateModule:getName()), #stop.objects - left, #stop.objects)
+        end
         stop.done = true
         return false
     end
@@ -180,6 +248,9 @@ end
 
 -- before driving on: lock again what was released and not taken
 function ADStrappedLoad.relock(stop)
+    if stop == nil then
+        return
+    end
     for _, unit in ipairs(stop.units) do
         if not unit.isDeleted and unit.refreshTensionBelts ~= nil then
             unit:refreshTensionBelts()
@@ -192,15 +263,65 @@ function ADStrappedLoad.relock(stop)
     end
 end
 
+-- abort / continue cleanup: re-lock any pallets that were released early or mid-stop
+function ADStrappedLoad.cancelStop(task)
+    local stop = task ~= nil and task.strappedStop or nil
+    if stop ~= nil and not stop.done then
+        ADStrappedLoad.relock(stop)
+        stop.done = true
+    end
+    if task ~= nil and task.vehicle ~= nil then
+        ADStrappedLoad.flushPendingRelock(task.vehicle)
+    end
+end
+
+-- immediately re-lock any deferred leave-trigger pallets for this vehicle (e.g. AutoDrive stopped)
+function ADStrappedLoad.flushPendingRelock(vehicle)
+    local pending = vehicle ~= nil and ADStrappedLoad.pendingRelocks[vehicle] or nil
+    if pending ~= nil then
+        ADStrappedLoad.pendingRelocks[vehicle] = nil
+        ADStrappedLoad.relock(pending.stop)
+    end
+end
+
+-- server update: re-lock leftover pallets once the trailer has pulled LEAVE_DISTANCE clear of the trigger,
+-- all remaining pallets have sold, or LEAVE_MAX_TIME elapses
+function ADStrappedLoad.updatePendingRelocks()
+    for vehicle, pending in pairs(ADStrappedLoad.pendingRelocks) do
+        local clear = vehicle.isDeleted == true
+            or vehicle.components == nil or vehicle.components[1] == nil
+            or (g_time or 0) >= pending.deadline
+            or countLeft(pending.stop) == 0
+        if not clear and getWorldTranslation ~= nil and MathUtil ~= nil then
+            local vx, _, vz = getWorldTranslation(vehicle.components[1].node)
+            clear = MathUtil.vector2Length(vx - pending.x, vz - pending.z) >= ADStrappedLoad.LEAVE_DISTANCE
+        end
+        if clear then
+            ADStrappedLoad.pendingRelocks[vehicle] = nil
+            ADStrappedLoad.relock(pending.stop)
+        end
+    end
+end
+
 -- the stop is over when the strapped part is done and nothing else (tippable load) is left
 function ADStrappedLoad.stopFinished(task)
     local stop = task.strappedStop
     if stop == nil or not stop.done then
         return false
     end
-    -- the fill level without the strapped part
+    -- the fill level without the strapped part (and without UAL-tracked pallets when ALUnload == 0 handled them here)
+    local trailers = task.trailers or AutoDrive.getAllUnits(task.vehicle) or {}
+    if ADStrappedLoad.releasesTracked(task.vehicle) and #stop.objects > 0 then
+        local nonAL = {}
+        for _, unit in ipairs(trailers) do
+            if not (AutoDrive.hasAL ~= nil and AutoDrive:hasAL(unit)) then
+                table.insert(nonAL, unit)
+            end
+        end
+        trailers = nonAL
+    end
     ADStrappedLoad.skip = true
-    local fillLevel = AutoDrive.getAllFillLevels(task.trailers or AutoDrive.getAllUnits(task.vehicle) or {})
+    local fillLevel = AutoDrive.getAllFillLevels(trailers)
     ADStrappedLoad.skip = false
     return (fillLevel or 0) < 0.1
 end

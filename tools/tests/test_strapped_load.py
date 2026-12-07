@@ -277,6 +277,62 @@ task = read("scripts", "Tasks", "UnloadAtDestinationTask.lua")
 assert task.index("if ADStrappedLoad.updateStop(self, dt) then") < task.index("local fillLevel = AutoDrive.getAllFillLevels(self.trailers)\n                if")
 # LOAD-028 the stop end
 assert "or ADStrappedLoad.stopFinished(self)" in task
+# early approach release and abort/continue cleanup wired in UnloadAtDestinationTask
+assert "ADStrappedLoad.updateApproach(self)" in task
+assert "ADStrappedLoad.cancelStop(self)" in task
+
+# --- early approach release: starts selling within APPROACH_DISTANCE, full settle window after arrival
+s.execute("""
+    MathUtil = {vector2Length = function(x, z) return math.sqrt(x * x + z * z) end}
+    VPOS = {x = 0, z = 0}
+    getWorldTranslation = function(node) return VPOS.x, 0, VPOS.z end
+    F1, R1 = pallet(10, 1000), pallet(10, 1000)
+    A = trailer({F1, R1}); UNITS = {A}; ALLOWED = {[10] = true}; OWN_LEVEL = 0; g_time = 0; HOLDS = 0
+    VEHICLE.components = {{node = 1}}
+    VEHICLE.ad.drivePathModule = {getLastWayPoint = function() return {x = 0, z = 40} end}
+    TASK = {vehicle = VEHICLE}
+    -- 40 m away: too far, do not release yet
+    ADStrappedLoad.updateApproach(TASK)
+    assert(#A.freed == 0 and TASK.strappedStop == nil)
+    -- 20 m away (within APPROACH_DISTANCE = 25): releases early without holding
+    VPOS.z = 20
+    ADStrappedLoad.updateApproach(TASK)
+    assert(#A.freed == 2 and TASK.strappedStop ~= nil and TASK.strappedStop.early == true and HOLDS == 0)
+    -- front pallet sells while rolling in at t=2000
+    g_time = 2000; sell({F1}); ADStrappedLoad.updateApproach(TASK)
+    assert(TASK.strappedStop.left == 1 and not TASK.strappedStop.done)
+    -- arrives at target at t=8000 (6 s after early release): settle timer resets on arrival so rear gets full 5 s
+    g_time = 8000
+    assert(ADStrappedLoad.updateStop(TASK, 16) == true and TASK.strappedStop.early == false)
+    g_time = 12900
+    assert(ADStrappedLoad.updateStop(TASK, 16) == true)
+    -- rear pallet sells at t=12950 -> done immediately
+    sell({R1}); g_time = 12950
+    assert(ADStrappedLoad.updateStop(TASK, 16) == false and A.refreshes == 1)
+    -- cancelStop re-locks early-released pallets on abort/continue
+    P3 = pallet(10, 1000)
+    B = trailer({P3}); UNITS = {B}; TASK2 = {vehicle = VEHICLE}; g_time = 0
+    ADStrappedLoad.updateApproach(TASK2)
+    assert(#B.freed == 1 and not TASK2.strappedStop.done)
+    ADStrappedLoad.cancelStop(TASK2)
+    assert(B.refreshes == 1 and TASK2.strappedStop.done == true)
+    -- deferred relock on leave: leftover rear pallets stay unlocked until LEAVE_DISTANCE (25 m) past trigger
+    R2, R3 = pallet(10, 1000), pallet(10, 1000)
+    C = trailer({R2, R3}); UNITS = {C}; TASK3 = {vehicle = VEHICLE}; VPOS.z = 40; g_time = 0
+    assert(ADStrappedLoad.updateStop(TASK3, 16) == true)
+    -- 5 s pass at target with neither sold -> stop finishes, but stays unlocked while pulling away
+    g_time = 5000
+    assert(ADStrappedLoad.updateStop(TASK3, 16) == false and C.refreshes == 0)
+    assert(ADStrappedLoad.pendingRelocks[VEHICLE] ~= nil)
+    -- 15 m past target: still unlocked, rear pallet R2 sells on the way out
+    VPOS.z = 55; g_time = 8000; sell({R2})
+    ADStrappedLoad.updatePendingRelocks()
+    assert(C.refreshes == 0 and ADStrappedLoad.pendingRelocks[VEHICLE] ~= nil)
+    -- 25 m past target: trailer is clear -> remaining R3 re-locks automatically
+    VPOS.z = 65; g_time = 10000
+    ADStrappedLoad.updatePendingRelocks()
+    assert(C.refreshes == 1 and ADStrappedLoad.pendingRelocks[VEHICLE] == nil)
+""")
 # LOAD-028 into Autoload's levels
 assert "ADStrappedLoad.addToAutoloadLevels(object, fillLevel, fillCapacity, filledToUnload, fillFreeCapacity)" in read("scripts", "ExternalInterface.lua")
 # LOAD-028 PRICE-002 best price sees it

@@ -743,6 +743,9 @@ function AutoDrive:update(dt)
 		ADHarvestManager:update(dt)
 		ADScheduler:update(dt)
 		ADUnloadManager:update(dt)
+		if ADStrappedLoad ~= nil and ADStrappedLoad.updatePendingRelocks ~= nil then
+			ADStrappedLoad.updatePendingRelocks()
+		end
 		ADWorkSchedule:update(dt)
 		ADStatistics:update(dt)
 		ADUnloaderEscape:update(dt)

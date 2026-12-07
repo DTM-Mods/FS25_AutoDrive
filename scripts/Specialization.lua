@@ -1248,6 +1248,9 @@ function AutoDrive:stopAutoDrive()
             if ADBestPrice ~= nil and ADBestPrice.reset ~= nil then
                 ADBestPrice.reset(self)
             end
+            if ADStrappedLoad ~= nil and ADStrappedLoad.flushPendingRelock ~= nil then
+                ADStrappedLoad.flushPendingRelock(self)
+            end
 
             if self.spec_locomotive and self.ad and self.ad.trainModule then
                 self.ad.trainModule:reset()

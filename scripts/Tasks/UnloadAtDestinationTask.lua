@@ -97,6 +97,9 @@ function UnloadAtDestinationTask:update(dt)
     elseif self.state == UnloadAtDestinationTask.STATE_DRIVING then
         if not self.isContinued then
             self.vehicle.ad.trailerModule:update(dt)
+            if not self.vehicle.ad.drivePathModule:isTargetReached() then
+                ADStrappedLoad.updateApproach(self)
+            end
         end
         if self.vehicle.ad.drivePathModule:isTargetReached() then
             --AutoDrive.debugPrint(self.vehicle, AutoDrive.DC_PATHINFO, "UnloadAtDestinationTask:update isTargetReached")
@@ -222,11 +225,13 @@ function UnloadAtDestinationTask:update(dt)
 end
 
 function UnloadAtDestinationTask:abort()
+    ADStrappedLoad.cancelStop(self)
     AutoDrive.resetFoldState(self.vehicle)
     AutoDrive.closeAllCurtains(self.trailers, true) -- close curtain at UAL trailers
 end
 
 function UnloadAtDestinationTask:continue()
+    ADStrappedLoad.cancelStop(self)
     if not self.waitForBaleUnload then
         self.vehicle.ad.trailerModule:stopUnloading()
         self.isContinued = true
