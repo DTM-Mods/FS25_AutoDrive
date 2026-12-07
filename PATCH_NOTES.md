@@ -3,6 +3,19 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.98 (2026-12-07, PropaineX): cycle tension belts after sales and every 5 s Shift-R pickup watchdog
+*Untested in the game. Offline tests (`test_al_load.py`, `test_strapped_load.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 2072980d...d705; od.97 archived 20261207-102229).*
+
+- Fixed: after every sale (`ADStrappedLoad.relock` and `UnloadAtDestinationTask:finished` for UAL trailers),
+  AutoDrive now cycles the tension belts (`off -> on`, leaving empty Universal Autoload decks unfastened) via
+  `AutoDrive.cycleTensionBeltsAfterSale` so Universal Autoload refreshes what remains on the trailer instead
+  of carrying locked straps or stale object tracking onto the next stop or back to pickup.
+- Fixed: at a pickup point, `LoadAtDestinationTask` no longer stalls forever waiting for `getAllCurtainsOpen`
+  (caps curtain wait at 3.5 s) and runs a 5-second stall watchdog (`AL_RETRIGGER_TIME = 5000`) while
+  `fillLevel` is unchanged: every 5 s without pallet movement it forces a fresh Shift-R retrigger
+  (`AutoDrive.retriggerALTrailers`, stopping any stuck `spec.isLoading == true`, cycling straps via
+  `AutoDrive.cycleEmptyTensionBelts` if the trailer is empty, and calling `ualStartLoad()`), until full.
+
 ## 3.0.1.4-od.97 (2026-12-07, PropaineX): Universal Autoload pickup waits for curtains, retries loading, and continues
 *Untested in the game. Offline tests (`test_al_load.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 03e6f497...6fb8; od.96 archived 20261207-094002).*
 

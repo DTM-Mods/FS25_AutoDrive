@@ -1,5 +1,6 @@
-"""Universal Autoload pickup: stale vehicle.ad.hasAL, waiting for curtains to finish opening,
-retrying ualStartLoad when not yet full, not interrupting active isLoading, and continuing once loaded."""
+"""Universal Autoload pickup: stale vehicle.ad.hasAL, waiting for curtains (with 3.5s fallback),
+5-second Shift-R retrigger when pallets aren't moving (even if spec.isLoading is stuck true or empty belts
+are fastened), resetting the 5s timer while pallets move, and continuing once full."""
 import os
 from lupa.lua51 import LuaRuntime
 
@@ -55,7 +56,12 @@ s.execute("""
 
     ADGraphManager = {getDistanceFromNetwork = function() return 0 end}
     ADUnloadFilter = {getLoadMaterial = function(object, vehicle, fillType) return fillType end}
-    Logging = {error = function() end, devError = function() end}
+    LOGS = {}
+    Logging = {
+        info = function(f, ...) table.insert(LOGS, string.format(f, ...)) end,
+        error = function() end,
+        devError = function() end,
+    }
     Drivable = {CRUISECONTROL_STATE_OFF = 0}
     ADStateModule = {HELPER_CP = 1}
     AutoDrive.modesToStartFromCP = {}
@@ -65,7 +71,7 @@ s.execute("""
     function AutoDrive.setTrailerCoverOpen() end
     function AutoDrive.resetFoldState() end
 
-    -- minimal curtain helpers from AutoDriveUtilFuncs.lua
+    -- minimal curtain helpers matching AutoDriveUtilFuncs.lua
     local function forEachCurtain(vehicle, fn)
         local spec = vehicle.spec_trailer
         if spec == nil or spec.tipSides == nil or vehicle.playAnimation == nil or vehicle.getIsAnimationPlaying == nil then
@@ -131,7 +137,6 @@ s.execute("""
     end
 """)
 
-# Load ExternalInterface.lua and LoadAtDestinationTask.lua directly from the mod
 s.execute(read("scripts", "ExternalInterface.lua"))
 s.execute(read("scripts", "Tasks", "LoadAtDestinationTask.lua"))
 
@@ -139,6 +144,7 @@ s.execute("""
     function makeScenario(opts)
         opts = opts or {}
         CLOSED_CURTAINS = 0
+        LOGS = {}
         SETTINGS.unloadFillLevel = opts.unloadFillLevel ~= nil and opts.unloadFillLevel or 1.0
 
         local trailer = {
@@ -150,13 +156,18 @@ s.execute("""
                     {manualTipToggle = true, animation = {name = "coverAnimationLeftFront", speedScale = 1, closeSpeedScale = -1}},
                 }
             },
+            spec_tensionBelts = {
+                areAllBeltsFastened = opts.beltsFastened == true,
+            },
             spec_universalAutoload = {
                 isAutoloadAvailable = true,
                 autoloadDisabled = false,
-                isLoading = false,
+                isLoading = opts.initialIsLoading == true,
+                loadedObjects = {},
             },
             startCalls = 0,
             stopCalls = 0,
+            beltCalls = {},
             materialCalls = {},
             fillLevel = 0,
             fillCapacity = 33,
@@ -165,18 +176,26 @@ s.execute("""
         function trailer:getAnimationDuration() return 3000 end
         function trailer:getAnimationTime(name)
             if string.find(string.lower(name), "front", 1, true) then
-                return 0 -- front curtain stays closed, must not block!
+                return 0 -- front curtain stays closed, must not block
             end
             return self.animTime
         end
         function trailer:getIsAnimationPlaying() return self.animPlaying end
         function trailer:playAnimation(name) self.animPlaying = true end
+        function trailer:setAllTensionBeltsActive(active)
+            table.insert(self.beltCalls, active)
+            self.spec_tensionBelts.areAllBeltsFastened = active
+        end
+        function trailer:ualGetFillUnitFillLevel() return self.fillLevel end
         function trailer:ualSetMaterialTypeIndex(id) table.insert(self.materialCalls, id) end
         function trailer:ualStartLoad()
             self.startCalls = self.startCalls + 1
             if opts.onStartLoad then opts.onStartLoad(self) end
         end
-        function trailer:ualStopLoad() self.stopCalls = self.stopCalls + 1 end
+        function trailer:ualStopLoad()
+            self.stopCalls = self.stopCalls + 1
+            self.spec_universalAutoload.isLoading = false
+        end
         function trailer:ualGetTotalAvailableCount() return self.availableCount end
 
         local selectedFillTypes = opts.selectedFillTypes or {AutoDrive.UAL_FILLTYPE_ALL}
@@ -186,7 +205,7 @@ s.execute("""
         local vehicle = {
             lastSpeedReal = 0,
             ad = {
-                hasAL = opts.vehicleHasAL == true, -- intentionally false by default to test stale flag
+                hasAL = opts.vehicleHasAL == true, -- false by default to cover stale flag
                 drivePathModule = {
                     setPathTo = function() end,
                     isTargetReached = function() return true end,
@@ -206,6 +225,7 @@ s.execute("""
                     stopLoading = function() end,
                 },
                 stateModule = {
+                    getName = function() return "Actros L 1863" end,
                     getCanRestartHelper = function() return false end,
                     getMode = function() return AutoDrive.MODE_PICKUPANDDELIVER end,
                     getFillType = function() return selectedFillTypes[fillIdx] end,
@@ -235,7 +255,7 @@ s.execute("""
     end
 """)
 
-# 1. Stale vehicle.ad.hasAL == false + curtains still opening -> waits for curtains, then loads and finishes
+# 1. Stale vehicle.ad.hasAL == false + curtains open -> starts once open, finishes immediately when full
 s.execute("""
     local task, vehicle, trailer, isFinished = makeScenario({
         vehicleHasAL = false,
@@ -244,26 +264,35 @@ s.execute("""
             t.fillLevel = 33
         end,
     })
-    -- Curtain still opening: must NOT call ualStartLoad yet
     task:update(500)
     assert(vehicle.ad.hasAL == true, "vehicle.ad.hasAL should sync from trailerModule")
-    assert(trailer.startCalls == 0, "must wait for curtain to finish opening before ualStartLoad")
-    assert(not isFinished(), "must not finish before loading")
+    assert(trailer.startCalls == 0, "waits briefly while curtain is opening")
+    assert(not isFinished(), "not finished yet")
 
-    -- Curtain finishes opening (front curtain still 0, back curtain 1.0)
     trailer.animTime = 1.0
     trailer.animPlaying = false
     task:update(500)
-    assert(trailer.startCalls == 1, "ualStartLoad should fire once curtain is open")
-    assert(trailer.materialCalls[1] == AutoDrive.UAL_FILLTYPE_ALL, "material should be ALL")
-
-    -- After LOAD_RETRY_TIME, filledToUnload is true -> finishes and closes curtains
-    task:update(3000)
-    assert(isFinished(), "should finish and continue once trailer is full")
-    assert(CLOSED_CURTAINS == 1, "should close curtains when finished")
+    assert(trailer.startCalls == 1, "ualStartLoad fires as soon as curtain opens")
+    assert(isFinished(), "finishes immediately once full")
+    assert(CLOSED_CURTAINS == 1, "closes curtains when finished")
 """)
 
-# 2. First ualStartLoad loads nothing -> retries on LOAD_RETRY_TIME and loads on 2nd attempt
+# 2. Curtain anim NEVER reports >= 0.99 -> AL_CURTAIN_WAIT_TIME (3.5s) fallback still triggers UAL
+s.execute("""
+    local task, vehicle, trailer, isFinished = makeScenario({
+        curtainTime = 0.5, -- stuck halfway forever
+        onStartLoad = function(t)
+            t.fillLevel = 33
+        end,
+    })
+    task:update(2000)
+    assert(trailer.startCalls == 0, "still waiting inside 3.5s curtain window")
+    task:update(1600)
+    assert(trailer.startCalls == 1, "fallback starts UAL after 3.5s even if curtain anim never hit 0.99")
+    assert(isFinished(), "finishes once loaded")
+""")
+
+# 3. Every 5 seconds with no pallet movement -> Shift-R retrigger pulses repeatedly until full
 s.execute("""
     local attempts = 0
     local task, vehicle, trailer, isFinished = makeScenario({
@@ -271,84 +300,121 @@ s.execute("""
         curtainTime = 1.0,
         onStartLoad = function(t)
             attempts = attempts + 1
-            if attempts >= 2 then
+            if attempts == 3 then
                 t.fillLevel = 33
             end
         end,
     })
-    task:update(100)
-    assert(trailer.startCalls == 1 and trailer.fillLevel == 0, "first attempt loaded 0")
-    assert(not isFinished(), "must not finish while empty")
+    task:update(100) -- initial activation (attempt 1)
+    assert(trailer.startCalls == 1 and trailer.fillLevel == 0, "attempt 1 loaded 0")
 
-    -- 3s later: retries ualStartLoad!
-    task:update(3000)
-    assert(trailer.startCalls == 2 and trailer.fillLevel == 33, "should retry ualStartLoad and load pallets")
-    assert(not isFinished(), "will finish on next check after loading")
+    task:update(4000) -- not yet 5s
+    assert(trailer.startCalls == 1, "must wait full 5s before retrigger")
 
-    -- 3s later: full -> finishes!
-    task:update(3000)
-    assert(isFinished(), "should finish after retry fills trailer")
+    task:update(1000) -- 5s reached -> attempt 2
+    assert(trailer.startCalls == 2 and trailer.fillLevel == 0, "attempt 2 at 5s")
+    assert(not isFinished(), "still empty")
+
+    task:update(5000) -- 10s reached -> attempt 3 loads 33
+    assert(trailer.startCalls == 3 and trailer.fillLevel == 33, "attempt 3 at 10s fills trailer")
+    task:update(100) -- next update detects full -> finishes
+    assert(isFinished(), "finishes once full after retrigger")
 """)
 
-# 3. Does NOT interrupt active UAL loading (spec.isLoading == true)
+# 4. Stuck spec.isLoading == true + fastened empty belts -> 5s watchdog stops+restarts UAL and unfastens empty belts
+s.execute("""
+    local attempts = 0
+    local task, vehicle, trailer, isFinished = makeScenario({
+        curtainTime = 1.0,
+        initialIsLoading = true,
+        beltsFastened = true,
+        onStartLoad = function(t)
+            attempts = attempts + 1
+            t.spec_universalAutoload.isLoading = true
+            t.fillLevel = 33
+        end,
+    })
+    -- Initial call sees spec.isLoading == true and doesn't interrupt yet
+    task:update(100)
+    assert(trailer.startCalls == 0 and trailer.stopCalls == 0, "initial start respects existing isLoading")
+
+    -- 5s passes with zero pallets moving -> Shift-R reset: ualStopLoad + cycle empty belts (false, true, false) + ualStartLoad
+    task:update(5000)
+    assert(trailer.stopCalls == 1, "must call ualStopLoad when stuck isLoading=true for 5s")
+    assert(#trailer.beltCalls == 3 and trailer.beltCalls[1] == false and trailer.beltCalls[2] == true and trailer.beltCalls[3] == false,
+        "must cycle fastened empty belts false -> true -> false")
+    assert(trailer.spec_tensionBelts.areAllBeltsFastened == false, "belts stay unfastened after cycling")
+    assert(trailer.startCalls == 1 and trailer.fillLevel == 33, "must call ualStartLoad after stop")
+
+    task:update(100)
+    assert(isFinished(), "finishes once pallets loaded")
+
+    -- Partially loaded trailer (fillLevel > 0) must NOT cycle belts on retrigger
+    local partial = 0
+    local taskP, _, trailerP, isFinishedP = makeScenario({
+        curtainTime = 1.0,
+        beltsFastened = true,
+        onStartLoad = function(t)
+            partial = partial + 1
+            if partial == 1 then
+                t.fillLevel = 10
+            else
+                t.fillLevel = 33
+            end
+        end,
+    })
+    taskP:update(100) -- fillLevel 0 -> 10: initial call WAS empty so cycled straps once (false, true, false)
+    assert(#trailerP.beltCalls == 3, "initial empty activation cycled straps")
+    taskP:update(5000) -- now fillLevel == 10 (not empty) -> 5s retrigger must NOT cycle straps!
+    assert(#trailerP.beltCalls == 3, "partially loaded trailer must not cycle straps")
+    taskP:update(100)
+    assert(isFinishedP(), "finishes once 33/33 reached")
+""")
+
+# 5. Pallets actively streaming (fillLevel grows every 3s) -> 5s stall timer resets, no interruption
 s.execute("""
     local task, vehicle, trailer, isFinished = makeScenario({
-        vehicleHasAL = true,
         curtainTime = 1.0,
         onStartLoad = function(t)
             t.spec_universalAutoload.isLoading = true
         end,
     })
     task:update(100)
-    assert(trailer.startCalls == 1, "initial start")
-    task:update(3000)
-    assert(trailer.startCalls == 1, "must not re-call ualStartLoad while spec.isLoading is true")
-    assert(not isFinished(), "must not finish while loading")
-""")
+    assert(trailer.startCalls == 1, "started")
 
-# 4. unloadFillLevel == 0: waits for curtains & UAL loading to settle, then finishes
-s.execute("""
-    local task, vehicle, trailer, isFinished = makeScenario({
-        vehicleHasAL = false,
-        curtainTime = 0.0,
-        unloadFillLevel = 0,
-        onStartLoad = function(t)
-            t.spec_universalAutoload.isLoading = true
-            t.fillLevel = 12
-        end,
-    })
-    -- Even after 3s with curtains still opening, must NOT finish early
-    task:update(3500)
-    assert(not isFinished(), "must not finish early before curtains open and UAL runs")
-    assert(trailer.startCalls == 0, "still waiting for curtains")
+    trailer.fillLevel = 10
+    task:update(3000) -- reset 5s timer
+    trailer.fillLevel = 20
+    task:update(3000) -- reset 5s timer again (total 6s since start, only 0s since move)
+    assert(trailer.stopCalls == 0 and trailer.startCalls == 1, "never interrupts while pallets are moving")
 
-    -- Curtains open -> UAL starts loading
-    trailer.animTime = 1.0
+    trailer.fillLevel = 33
     task:update(100)
-    assert(trailer.startCalls == 1, "UAL started")
-
-    -- While UAL is still loading, must NOT finish (lastFillLevel updates 0 -> 12)
-    task:update(3000)
-    assert(not isFinished(), "must not finish while UAL is actively loading")
-
-    -- UAL finishes loading with fillLevel already settled at 12 -> finishes immediately
-    trailer.spec_universalAutoload.isLoading = false
-    task:update(3000)
-    assert(isFinished(), "should continue with partial load when unloadFillLevel == 0")
+    assert(isFinished(), "finishes when 33/33 reached")
 """)
 
-# 5. Multi-fill-type: calls activateALTrailers again when switching to nextSelectedFillType
+# 6. Multi-fill-type cycles on 5s retrigger & unloadFillLevel == 0 waits one retrigger then finishes
 s.execute("""
     local task, vehicle, trailer, isFinished = makeScenario({
-        vehicleHasAL = true,
         curtainTime = 1.0,
         selectedFillTypes = {10, 20},
         availableCount = 5,
     })
     task:update(100)
     assert(trailer.startCalls == 1 and trailer.materialCalls[1] == 10, "starts with first fill type")
-    task:update(3000)
-    assert(trailer.startCalls == 2 and trailer.materialCalls[2] == 20, "re-activates UAL for second fill type")
+    task:update(5000)
+    assert(trailer.startCalls == 2 and trailer.materialCalls[2] == 20, "cycles and retriggers second fill type at 5s")
+
+    local task0, _, trailer0, isFinished0 = makeScenario({
+        curtainTime = 1.0,
+        unloadFillLevel = 0,
+    })
+    task0:update(100)
+    assert(trailer0.startCalls == 1 and not isFinished0(), "starts UAL")
+    task0:update(5000)
+    assert(trailer0.startCalls == 2 and not isFinished0(), "gives one Shift-R retry at 5s before finishing empty")
+    task0:update(5000)
+    assert(isFinished0(), "unloadFillLevel==0 continues after retry if still not loading")
 """)
 
 print("ALL AL LOAD TESTS PASSED")

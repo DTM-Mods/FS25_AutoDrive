@@ -653,7 +653,71 @@ end
     RUNNING = 2
 ]]
 
-function AutoDrive:setALOn(object)
+function AutoDrive.isALTrailerEmpty(object)
+    if object == nil then
+        return false
+    end
+    local spec = object.spec_universalAutoload
+    local ualEmpty = true
+    if spec ~= nil then
+        if spec.loadedObjects ~= nil and next(spec.loadedObjects) ~= nil then
+            local hasLiveObject = false
+            for obj, _ in pairs(spec.loadedObjects) do
+                if type(obj) == "table" and not obj.isDeleted then
+                    local node = obj.rootNode or obj.nodeId
+                    if node == nil or entityExists == nil or entityExists(node) then
+                        hasLiveObject = true
+                        break
+                    end
+                end
+            end
+            ualEmpty = not hasLiveObject
+        elseif object.ualGetFillUnitFillLevel ~= nil then
+            ualEmpty = (object:ualGetFillUnitFillLevel() or 0) <= 0
+        end
+    elseif object.getFillUnitFillLevel ~= nil then
+        ualEmpty = (object:getFillUnitFillLevel(1) or 0) <= 0
+    end
+    local strappedEmpty = ADStrappedLoad == nil or ADStrappedLoad.getLitres == nil or ADStrappedLoad.getLitres(object) <= 0
+    return ualEmpty and strappedEmpty
+end
+
+function AutoDrive.cycleEmptyTensionBelts(object)
+    if object == nil or object.setAllTensionBeltsActive == nil or object.spec_tensionBelts == nil then
+        return false
+    end
+    if not AutoDrive.isALTrailerEmpty(object) then
+        return false
+    end
+    -- Cycle the straps (off -> on -> off) so Universal Autoload resets what it thinks is on the empty trailer
+    if object.spec_tensionBelts.areAllBeltsFastened then
+        object:setAllTensionBeltsActive(false, false)
+    end
+    object:setAllTensionBeltsActive(true, false)
+    object:setAllTensionBeltsActive(false, false)
+    return true
+end
+
+function AutoDrive.cycleTensionBeltsAfterSale(object)
+    if object == nil or object.isDeleted then
+        return false
+    end
+    if object.setAllTensionBeltsActive ~= nil then
+        object:setAllTensionBeltsActive(false, false)
+        object:setAllTensionBeltsActive(true, false)
+        if object.spec_universalAutoload ~= nil and AutoDrive.isALTrailerEmpty(object) then
+            object:setAllTensionBeltsActive(false, false)
+        end
+        return true
+    end
+    if object.refreshTensionBelts ~= nil then
+        object:refreshTensionBelts()
+        return true
+    end
+    return false
+end
+
+function AutoDrive:setALOn(object, forceRetrigger)
     if not AutoDrive:hasAL(object) then
         return false
     end
@@ -661,19 +725,31 @@ function AutoDrive:setALOn(object)
     if spec and object.SetLoadingState then
         -- set loading state On
         AutoDrive.debugPrint(object, AutoDrive.DC_EXTERNALINTERFACEINFO, "AutoDrive:setALOn SetLoadingState 2")
+        if forceRetrigger then
+            object:SetLoadingState(1)
+        end
         object:SetLoadingState(2)
     end
     spec = object.spec_universalAutoload
     if spec and object.ualStartLoad then
         local rootVehicle = object.getRootVehicle and object:getRootVehicle()
         if rootVehicle and rootVehicle.lastSpeedReal < 0.0005 then
+            local emptyTrailer = AutoDrive.isALTrailerEmpty(object)
             if spec.isLoading == true then
-                return true
+                if not forceRetrigger then
+                    return true
+                end
+                if object.ualStopLoad then
+                    object:ualStopLoad()
+                end
+            end
+            if emptyTrailer then
+                AutoDrive.cycleEmptyTensionBelts(object)
             end
             -- loading not possible during movement
             -- set loading state On
             AutoDrive.debugPrint(object, AutoDrive.DC_EXTERNALINTERFACEINFO, "AutoDrive:setALOn ualStartLoad")
-            if object.ualSetMaterialTypeIndex and object.ualStartLoad then
+            if object.ualSetMaterialTypeIndex then
                 local fillTypeID = rootVehicle.ad.stateModule:getFillType()
                 if fillTypeID == nil or fillTypeID == FillType.UNKNOWN then
                     fillTypeID = AutoDrive.UAL_FILLTYPE_ALL
@@ -681,10 +757,10 @@ function AutoDrive:setALOn(object)
                 -- Overdrive: load products, Universal Autoload loads "all" and AutoDrive chooses the objects
                 fillTypeID = ADUnloadFilter.getLoadMaterial(object, rootVehicle, fillTypeID)
                 object:ualSetMaterialTypeIndex(fillTypeID)
-                -- need to set the fillType before ualStartLoad as it resets always to ALL
-                object:ualStartLoad()
-                return true
             end
+            -- need to set the fillType before ualStartLoad as it resets always to ALL
+            object:ualStartLoad()
+            return true
         end
     end
 end
@@ -723,16 +799,43 @@ function AutoDrive:setALOff(object)
     end
 end
 
-function AutoDrive.activateALTrailers(vehicle, trailers)
+function AutoDrive.activateALTrailers(vehicle, trailers, forceRetrigger)
     if vehicle == nil or trailers == nil then
         return false
     end
     AutoDrive.debugPrint(vehicle, AutoDrive.DC_EXTERNALINTERFACEINFO, "AutoDrive:activateALTrailers")
     if #trailers > 0 then
         for _, trailer in ipairs(trailers) do
-            AutoDrive:setALOn(trailer)
+            AutoDrive:setALOn(trailer, forceRetrigger)
         end
     end
+end
+
+function AutoDrive.retriggerALTrailers(vehicle, trailers)
+    return AutoDrive.activateALTrailers(vehicle, trailers, true)
+end
+
+function AutoDrive.logALPickup(vehicle, trailers, stage, curtainsReady)
+    if Logging == nil or Logging.info == nil or vehicle == nil or vehicle.ad == nil or vehicle.ad.stateModule == nil then
+        return
+    end
+    local name = tostring(vehicle.ad.stateModule.getName ~= nil and vehicle.ad.stateModule:getName() or "?")
+    local fillLevel, fillCapacity = 0, 0
+    if AutoDrive.getAllFillLevels ~= nil and trailers ~= nil then
+        fillLevel, fillCapacity = AutoDrive.getAllFillLevels(trailers)
+    end
+    local details = {}
+    for _, unit in ipairs(trailers or {}) do
+        local ual = unit.spec_universalAutoload
+        if ual ~= nil then
+            local avail = unit.ualGetTotalAvailableCount ~= nil and unit:ualGetTotalAvailableCount() or "?"
+            local belts = unit.spec_tensionBelts ~= nil and unit.spec_tensionBelts.areAllBeltsFastened
+            table.insert(details, string.format("isLoading=%s avail=%s belts=%s ualStart=%s",
+                tostring(ual.isLoading), tostring(avail), tostring(belts), tostring(unit.ualStartLoad ~= nil)))
+        end
+    end
+    Logging.info("[AD] AL pickup %s (%s): curtainsOpen=%s fill=%.0f/%.0f %s",
+        name, tostring(stage), tostring(curtainsReady), fillLevel or 0, fillCapacity or 0, table.concat(details, "; "))
 end
 
 function AutoDrive.deactivateALTrailers(vehicle, trailers)

@@ -241,6 +241,13 @@ function UnloadAtDestinationTask:continue()
 end
 
 function UnloadAtDestinationTask:finished()
+    if self.strappedStop == nil and AutoDrive.cycleTensionBeltsAfterSale ~= nil then
+        for _, unit in ipairs(self.trailers or {}) do
+            if unit.spec_universalAutoload ~= nil then
+                AutoDrive.cycleTensionBeltsAfterSale(unit)
+            end
+        end
+    end
     AutoDrive.resetFoldState(self.vehicle)
     AutoDrive.closeAllCurtains(self.trailers, true) -- close curtain at UAL trailers
     self.vehicle.ad.taskModule:setCurrentTaskFinished()

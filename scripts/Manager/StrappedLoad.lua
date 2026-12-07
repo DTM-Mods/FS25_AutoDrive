@@ -246,19 +246,42 @@ function ADStrappedLoad.releaseForStop(vehicle, unit, stop)
     end
 end
 
--- before driving on: lock again what was released and not taken
+-- before driving on: cycle straps after a sale so Universal Autoload refreshes what remains on the trailer,
+-- leaving remaining loads strapped and empty Autoload decks unfastened
 function ADStrappedLoad.relock(stop)
     if stop == nil then
         return
     end
     for _, unit in ipairs(stop.units) do
-        if not unit.isDeleted and unit.refreshTensionBelts ~= nil then
-            unit:refreshTensionBelts()
+        if not unit.isDeleted then
+            if AutoDrive.cycleTensionBeltsAfterSale ~= nil then
+                AutoDrive.cycleTensionBeltsAfterSale(unit)
+            elseif unit.setAllTensionBeltsActive ~= nil then
+                unit:setAllTensionBeltsActive(false, false)
+                unit:setAllTensionBeltsActive(true, false)
+                if unit.spec_universalAutoload ~= nil and ADStrappedLoad.getLitres(unit) <= 0 then
+                    local hasLive = false
+                    for obj, _ in pairs(unit.spec_universalAutoload.loadedObjects or {}) do
+                        if type(obj) == "table" and not isGone(obj) then
+                            hasLive = true
+                            break
+                        end
+                    end
+                    if not hasLive then
+                        unit:setAllTensionBeltsActive(false, false)
+                    end
+                end
+            elseif unit.refreshTensionBelts ~= nil then
+                unit:refreshTensionBelts()
+            end
         end
     end
     for _, unit in ipairs(stop.opened) do
         if not unit.isDeleted and unit.setAllTensionBeltsActive ~= nil then
             unit:setAllTensionBeltsActive(true, false)
+            if unit.spec_universalAutoload ~= nil and AutoDrive.isALTrailerEmpty ~= nil and AutoDrive.isALTrailerEmpty(unit) then
+                unit:setAllTensionBeltsActive(false, false)
+            end
         end
     end
 end

@@ -203,8 +203,10 @@ assert s.eval("ADStrappedLoad.updateStop(TASK, 16)") is True
 s.execute("sell({W2, B.freed[1]}); g_time = 3100")
 # LOAD-024 all released ones sold: done
 assert s.eval("ADStrappedLoad.updateStop(TASK, 16)") is False                  # all released ones sold: done
-# LOAD-024 the rest locked again
-assert s.eval("A.refreshes") == 1 and s.eval("B.refreshes") == 1               # belts redone for what is left
+# LOAD-024 the rest locked again by cycling straps
+assert s.eval("A.belts") is True and s.eval("B.belts") is True
+assert s.eval("A.calls[#A.calls - 1] == false and A.calls[#A.calls] == true") is True
+assert s.eval("B.calls[#B.calls - 1] == false and B.calls[#B.calls] == true") is True
 # LOAD-024 what is left
 assert s.eval("ADStrappedLoad.getLitres(A)") == 1000 and s.eval("ADStrappedLoad.getLitres(B)") == 4000
 # LOAD-024 the rest is for other stops
@@ -231,8 +233,8 @@ assert s.eval("ADStrappedLoad.updateStop(TASK, 16)") is True
 s.execute("g_time = 6000")
 # LOAD-024 done 5 s after the last sale
 assert s.eval("ADStrappedLoad.updateStop(TASK, 16)") is False
-# LOAD-024 the rest locked again
-assert s.eval("A.refreshes") == 1 and s.eval("ADStrappedLoad.getLitres(A)") == 1000   # P2 locked again
+# LOAD-024 the rest locked again by cycling straps
+assert s.eval("A.belts") is True and s.eval("A.calls[#A.calls - 1] == false and A.calls[#A.calls] == true") is True and s.eval("ADStrappedLoad.getLitres(A)") == 1000   # P2 locked again
 
 # --- nothing here for it: nothing released, the stop is done at once
 s.execute("A = trailer({pallet(30, 1000)}); UNITS = {A}; ALLOWED = {[10] = true}; TASK = {vehicle = VEHICLE}")
@@ -308,30 +310,40 @@ s.execute("""
     assert(ADStrappedLoad.updateStop(TASK, 16) == true)
     -- rear pallet sells at t=12950 -> done immediately
     sell({R1}); g_time = 12950
-    assert(ADStrappedLoad.updateStop(TASK, 16) == false and A.refreshes == 1)
+    assert(ADStrappedLoad.updateStop(TASK, 16) == false and A.belts == true and #A.calls == 2 and A.calls[1] == false and A.calls[2] == true)
     -- cancelStop re-locks early-released pallets on abort/continue
     P3 = pallet(10, 1000)
     B = trailer({P3}); UNITS = {B}; TASK2 = {vehicle = VEHICLE}; g_time = 0
     ADStrappedLoad.updateApproach(TASK2)
     assert(#B.freed == 1 and not TASK2.strappedStop.done)
     ADStrappedLoad.cancelStop(TASK2)
-    assert(B.refreshes == 1 and TASK2.strappedStop.done == true)
+    assert(B.belts == true and #B.calls == 2 and TASK2.strappedStop.done == true)
     -- deferred relock on leave: leftover rear pallets stay unlocked until LEAVE_DISTANCE (25 m) past trigger
     R2, R3 = pallet(10, 1000), pallet(10, 1000)
     C = trailer({R2, R3}); UNITS = {C}; TASK3 = {vehicle = VEHICLE}; VPOS.z = 40; g_time = 0
     assert(ADStrappedLoad.updateStop(TASK3, 16) == true)
     -- 5 s pass at target with neither sold -> stop finishes, but stays unlocked while pulling away
     g_time = 5000
-    assert(ADStrappedLoad.updateStop(TASK3, 16) == false and C.refreshes == 0)
+    assert(ADStrappedLoad.updateStop(TASK3, 16) == false and #C.calls == 0)
     assert(ADStrappedLoad.pendingRelocks[VEHICLE] ~= nil)
     -- 15 m past target: still unlocked, rear pallet R2 sells on the way out
     VPOS.z = 55; g_time = 8000; sell({R2})
     ADStrappedLoad.updatePendingRelocks()
-    assert(C.refreshes == 0 and ADStrappedLoad.pendingRelocks[VEHICLE] ~= nil)
-    -- 25 m past target: trailer is clear -> remaining R3 re-locks automatically
+    assert(#C.calls == 0 and ADStrappedLoad.pendingRelocks[VEHICLE] ~= nil)
+    -- 25 m past target: trailer is clear -> remaining R3 re-locks via strap cycle
     VPOS.z = 65; g_time = 10000
     ADStrappedLoad.updatePendingRelocks()
-    assert(C.refreshes == 1 and ADStrappedLoad.pendingRelocks[VEHICLE] == nil)
+    assert(C.belts == true and #C.calls == 2 and C.calls[1] == false and C.calls[2] == true and ADStrappedLoad.pendingRelocks[VEHICLE] == nil)
+    -- UAL trailer completely empty after sale: cycles false -> true -> false so deck refreshes & stays unstrapped
+    U1 = pallet(10, 1000)
+    U = trailer({U1}); U.spec_universalAutoload = {loadedObjects = {[U1] = true}}
+    UNITS = {U}; TASK4 = {vehicle = VEHICLE}; VPOS.z = 40; g_time = 0
+    AL_UNLOAD = 0; AutoDrive.getSetting = function(name) if name == "ALUnload" then return AL_UNLOAD end end
+    assert(ADStrappedLoad.updateStop(TASK4, 16) == true)
+    sell({U1}); g_time = 2000
+    assert(ADStrappedLoad.updateStop(TASK4, 16) == false)
+    assert(#U.calls == 3 and U.calls[1] == false and U.calls[2] == true and U.calls[3] == false and U.belts == false)
+    AutoDrive.getSetting = nil
 """)
 # LOAD-028 into Autoload's levels
 assert "ADStrappedLoad.addToAutoloadLevels(object, fillLevel, fillCapacity, filledToUnload, fillFreeCapacity)" in read("scripts", "ExternalInterface.lua")
