@@ -618,6 +618,37 @@ end
 AutoDrive.CURTAIN_WATCH_TIME = 20000 -- ms the close is retried after a truck leaves
 AutoDrive.curtainWatch = {}
 
+local function isBackCurtainName(name)
+    local lower = string.lower(name)
+    return string.find(lower, "back", 1, true) ~= nil or string.find(lower, "rear", 1, true) ~= nil
+end
+
+local function isFrontCurtainName(name)
+    return string.find(string.lower(name), "front", 1, true) ~= nil
+end
+
+local function logCurtainSetupOnce(vehicle, curtains, matched)
+    if vehicle.adCurtainLogged or Logging == nil or Logging.info == nil then
+        return
+    end
+    vehicle.adCurtainLogged = true
+    local vName = vehicle.getName ~= nil and vehicle:getName() or tostring(vehicle.configFileName or "?")
+    local coverInfo = "none"
+    if vehicle.spec_cover ~= nil then
+        local nCovers = vehicle.spec_cover.covers ~= nil and #vehicle.spec_cover.covers or 0
+        coverInfo = string.format("state=%s covers=%d", tostring(vehicle.spec_cover.state), nCovers)
+    end
+    local allNames, usedNames = {}, {}
+    for _, c in ipairs(curtains) do
+        table.insert(allNames, c.name)
+    end
+    for _, name in ipairs(matched) do
+        table.insert(usedNames, name)
+    end
+    Logging.info("[AD] Curtains %s: tipSides=[%s] forcing=[%s] spec_cover=%s",
+        tostring(vName), table.concat(allNames, ","), table.concat(usedNames, ","), coverInfo)
+end
+
 -- calls fn(name, animation) once per curtain animation of the trailer
 -- PropaineX edit (od.74): a trailer with front and back curtain sections (Krone Profiliner: coverAnimationLeftFront/
 -- LeftBack/RightFront/RightBack) only has its BACK sections forced; the front ones are left as the player set them.
@@ -629,23 +660,46 @@ local function forEachCurtain(vehicle, fn)
     local seen = {}
     local curtains = {}
     local hasBack = false
+    local hasFront = false
     for _, tipSide in pairs(spec.tipSides) do
         if tipSide and tipSide.manualTipToggle and tipSide.animation and tipSide.animation.name then
             local name = tipSide.animation.name
             if not seen[name] and tipSide.animation.closeSpeedScale ~= 0 and vehicle.getAnimationDuration and vehicle:getAnimationDuration(name) > 1 then
                 seen[name] = true
                 table.insert(curtains, {name = name, anim = tipSide.animation})
-                if string.find(string.lower(name), "back", 1, true) then
+                if isBackCurtainName(name) then
                     hasBack = true
+                elseif isFrontCurtainName(name) then
+                    hasFront = true
                 end
             end
         end
     end
+    if #curtains == 0 then
+        return
+    end
+    local matched = {}
     for _, c in ipairs(curtains) do
-        if not hasBack or string.find(string.lower(c.name), "back", 1, true) then
+        local use = (hasBack and isBackCurtainName(c.name))
+            or ((not hasBack) and hasFront and (not isFrontCurtainName(c.name)))
+            or ((not hasBack) and (not hasFront))
+        if use then
+            table.insert(matched, c.name)
             fn(c.name, c.anim)
         end
     end
+    logCurtainSetupOnce(vehicle, curtains, matched)
+end
+
+function AutoDrive.hasCurtainAnimations(vehicle)
+    if vehicle == nil then
+        return false
+    end
+    local found = false
+    forEachCurtain(vehicle, function()
+        found = true
+    end)
+    return found
 end
 
 function AutoDrive.closeCurtain(vehicle)

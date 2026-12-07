@@ -3,6 +3,16 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.99 (2026-12-07, PropaineX): rear-only curtains on curtainsiders (no spec_cover conflict)
+*Untested in the game. Offline tests (`test_overdrive_wiring.py`, `test_field_extras.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 af5404d1...2720; od.98 archived 20261207-105842).*
+
+- Fixed: `AutoDrive.setTrailerCoverOpen` called `trailer:setCoverState(#covers, false)` / `(0, false)` even on
+  curtain-side trailers that are controlled by `openAllCurtains` / `closeAllCurtains`, opening all four
+  curtains when pulling up to a trigger and fighting `playAnimation` so closed and open curtain meshes could
+  stick overlapping. `setTrailerCoverOpen` now skips trailers with `AutoDrive.hasCurtainAnimations(trailer)`.
+- Fixed: `forEachCurtain` now also matches `"rear"` names and excludes `"front"` sections when only front
+  names are tagged, ensuring only the rear curtains open and close (logged once per trailer as `[AD] Curtains`).
+
 ## 3.0.1.4-od.98 (2026-12-07, PropaineX): cycle tension belts after sales and every 5 s Shift-R pickup watchdog
 *Untested in the game. Offline tests (`test_al_load.py`, `test_strapped_load.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 2072980d...d705; od.97 archived 20261207-102229).*
 

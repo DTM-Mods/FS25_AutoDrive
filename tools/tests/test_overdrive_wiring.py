@@ -82,6 +82,37 @@ assert s.eval("KRONE.anim.coverAnimationLeftFront") == 0 and s.eval("KRONE.anim.
 s.execute("KRONE.anim.coverAnimationLeftBack = 0; KRONE.anim.coverAnimationRightBack = 0; KRONE.anim.coverAnimationLeftFront = 1")
 assert s.eval("AutoDrive.isCurtainClosed(KRONE)") is True
 
+# "rear" naming also limits to rear curtains only, and setTrailerCoverOpen skips curtain trailers with spec_cover
+s.execute("""
+    REAR_T = trailer({"curtainLeftFront", "curtainLeftRear", "curtainRightFront", "curtainRightRear"})
+    AutoDrive.openCurtain(REAR_T)
+""")
+assert s.eval("REAR_T.anim.curtainLeftRear") == 1 and s.eval("REAR_T.anim.curtainRightRear") == 1
+assert s.eval("REAR_T.anim.curtainLeftFront") == 0 and s.eval("REAR_T.anim.curtainRightFront") == 0
+assert s.eval("AutoDrive.hasCurtainAnimations(KRONE)") is True
+assert s.eval("AutoDrive.hasCurtainAnimations({})") is False
+
+trailer_util = read("scripts", "Utils", "TrailerUtil.lua")
+cover_fn = function(trailer_util, "function AutoDrive.setTrailerCoverOpen(vehicle, trailers, open)")
+s.execute("""
+    AutoDrive.getSetting = function(name) return name == "autoTrailerCover" end
+    AutoDrive.isCombineFieldWork = function() return false end
+""" + cover_fn + """
+    KRONE.spec_cover = {state = 0, covers = {{}, {}, {}, {}}}
+    KRONE.coverCalls = {}
+    function KRONE:getIsNextCoverStateAllowed() return true end
+    function KRONE:setCoverState(state, noEventSend)
+        self.spec_cover.state = state
+        table.insert(self.coverCalls, state)
+    end
+    GRAIN = {spec_cover = {state = 0, covers = {{}}}}
+    function GRAIN:getIsNextCoverStateAllowed() return true end
+    function GRAIN:setCoverState(state, noEventSend) self.spec_cover.state = state end
+    AutoDrive.setTrailerCoverOpen({}, {KRONE, GRAIN}, true)
+""")
+assert s.eval("#KRONE.coverCalls") == 0 and s.eval("KRONE.spec_cover.state") == 0
+assert s.eval("GRAIN.spec_cover.state") == 1
+
 # --- the lights of a waypoint action stay until AutoDrive stops
 spec = read("scripts", "Specialization.lua")
 lights = spec[spec.index("if self.ad.actionLightsOverride ~= nil then"):]

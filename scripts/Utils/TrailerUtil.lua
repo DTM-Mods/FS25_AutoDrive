@@ -623,16 +623,20 @@ function AutoDrive.setTrailerCoverOpen(vehicle, trailers, open)
     end
 
     for _, trailer in pairs(trailers) do
-        local targetState = 0
-        if open then
-            targetState = 1
-        end
-        if trailer.spec_cover ~= nil and trailer.spec_cover.state ~= nil then
-            if trailer.spec_cover.covers ~= nil then
-                targetState = targetState * #trailer.spec_cover.covers
+        -- Curtain trailers (e.g. Krone Profi Liner) manage rear curtains via openAllCurtains/closeAllCurtains;
+        -- skipping spec_cover prevents setCoverState(#covers) from opening all 4 curtains and fighting playAnimation
+        if AutoDrive.hasCurtainAnimations == nil or not AutoDrive.hasCurtainAnimations(trailer) then
+            local targetState = 0
+            if open then
+                targetState = 1
             end
-            if trailer.spec_cover.state ~= targetState and trailer:getIsNextCoverStateAllowed(targetState) then
-                trailer:setCoverState(targetState, false)
+            if trailer.spec_cover ~= nil and trailer.spec_cover.state ~= nil then
+                if trailer.spec_cover.covers ~= nil then
+                    targetState = targetState * #trailer.spec_cover.covers
+                end
+                if trailer.spec_cover.state ~= targetState and trailer:getIsNextCoverStateAllowed(targetState) then
+                    trailer:setCoverState(targetState, false)
+                end
             end
         end
     end
