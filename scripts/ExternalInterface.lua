@@ -667,19 +667,39 @@ function AutoDrive:setALOn(object)
     if spec and object.ualStartLoad then
         local rootVehicle = object.getRootVehicle and object:getRootVehicle()
         if rootVehicle and rootVehicle.lastSpeedReal < 0.0005 then
+            if spec.isLoading == true then
+                return true
+            end
             -- loading not possible during movement
             -- set loading state On
             AutoDrive.debugPrint(object, AutoDrive.DC_EXTERNALINTERFACEINFO, "AutoDrive:setALOn ualStartLoad")
             if object.ualSetMaterialTypeIndex and object.ualStartLoad then
                 local fillTypeID = rootVehicle.ad.stateModule:getFillType()
+                if fillTypeID == nil or fillTypeID == FillType.UNKNOWN then
+                    fillTypeID = AutoDrive.UAL_FILLTYPE_ALL
+                end
                 -- Overdrive: load products, Universal Autoload loads "all" and AutoDrive chooses the objects
                 fillTypeID = ADUnloadFilter.getLoadMaterial(object, rootVehicle, fillTypeID)
                 object:ualSetMaterialTypeIndex(fillTypeID)
                 -- need to set the fillType before ualStartLoad as it resets always to ALL
                 object:ualStartLoad()
+                return true
             end
         end
     end
+end
+
+function AutoDrive.isALLoading(trailers)
+    if trailers == nil then
+        return false
+    end
+    for _, trailer in ipairs(trailers) do
+        local spec = trailer.spec_universalAutoload
+        if spec ~= nil and spec.isLoading == true then
+            return true
+        end
+    end
+    return false
 end
 
 function AutoDrive:setALOff(object)

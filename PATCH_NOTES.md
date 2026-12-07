@@ -3,6 +3,18 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.97 (2026-12-07, PropaineX): Universal Autoload pickup waits for curtains, retries loading, and continues
+*Untested in the game. Offline tests (`test_al_load.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 03e6f497...6fb8; od.96 archived 20261207-094002).*
+
+- Fixed: `LoadAtDestinationTask` checked only the cached `vehicle.ad.hasAL` flag instead of also checking
+  `trailerModule:getHasAL()`, so trailers where `vehicle.ad.hasAL` was stale never triggered Universal Autoload
+  at the pickup point.
+- Fixed: `LoadAtDestinationTask` triggered `activateALTrailers` on the first stopped frame while curtains on
+  curtainsiders (e.g. Krone Profi Liner) were still opening, and never retried afterwards. It now waits for
+  `AutoDrive.getAllCurtainsOpen` before activating Universal Autoload, retries on the 3 s retry timer whenever
+  UAL is not actively loading (`AutoDrive.isALLoading`) and the trailer isn't full yet (including after cycling
+  multiple selected fill types), and continues to the delivery target once loaded.
+
 ## 3.0.1.4-od.96 (2026-12-07, PropaineX): strapped/pallet loads start selling sooner on approach and stay unlocked until clear of the trigger
 *Untested in the game. Offline tests (`test_strapped_load.py`, `test_bestprice.py`, `test_unloadfilter.py`) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 de6494f5...a077; od.95 archived 20261207-091128).*
 

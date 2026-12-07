@@ -705,6 +705,26 @@ function AutoDrive.openAllCurtains(trailers, onlyUAL)
     end
 end
 
+function AutoDrive.isCurtainOpen(vehicle)
+    local ret = true
+    forEachCurtain(vehicle, function(name, anim)
+        ret = ret and vehicle:getAnimationTime(name) >= 0.99
+    end)
+    return ret
+end
+
+function AutoDrive.getAllCurtainsOpen(trailers, onlyUAL)
+    local ret = true
+    if trailers and #trailers > 0 then
+        for _, trailer in ipairs(trailers) do
+            if (not onlyUAL) or (onlyUAL and AutoDrive:hasAL(trailer)) then
+                ret = ret and AutoDrive.isCurtainOpen(trailer)
+            end
+        end
+    end
+    return ret
+end
+
 function AutoDrive.isCurtainClosed(vehicle)
     -- PropaineX edit (od.74): checks the same curtains that are forced (back only on front/back trailers),
     -- so an open front curtain never holds a truck back

@@ -86,11 +86,13 @@ function LoadAtDestinationTask:update(dt)
                 self.vehicle.ad.specialDrivingModule:update(dt)
                 -- local waitForALUnloadTime = AutoDrive.getSetting("ALUnloadWaitTime", self.vehicle)
 
-                if self.vehicle.ad.hasAL then
+                local hasAL = self.vehicle.ad.hasAL or self.vehicle.ad.trailerModule:getHasAL()
+                if hasAL then
+                    self.vehicle.ad.hasAL = true
                     -- UAL special handling - loading only possible if vehicle not moving -> self.lastSpeedReal < 0.0005
-                    -- assume no influence on aPalletAutoLoader
+                    -- wait for curtains to finish opening before triggering UAL, so curtainsiders (e.g. Profi Liner) do not reject ualStartLoad
                     if not self.activatedUALLoading then
-                        if self.vehicle.lastSpeedReal < 0.0005 then
+                        if self.vehicle.lastSpeedReal < 0.0005 and AutoDrive.getAllCurtainsOpen(self.trailers, true) then
                             -- start loading
                             self.activatedUALLoading = true
                             self.ualIterations = 0
@@ -126,6 +128,8 @@ function LoadAtDestinationTask:update(dt)
                         self.fillLevel, _, self.filledToUnload, self.fillFreeCapacity = AutoDrive.getAllFillLevels(self.trailers)
                         if self.activatedUALLoading == true then
                             -- AL loading activated
+                            local isALLoading = AutoDrive.isALLoading(self.trailers)
+                            local unloadFillLevelZero = AutoDrive.getSetting("unloadFillLevel", self.vehicle) == 0
                             if self.numberOfSelectedFillTypes > 1 then
                                 -- multiple selected
                                 if self.lastFillLevel ~= self.fillLevel and self.fillFreeCapacity > 0 and not self.filledToUnload then
@@ -138,17 +142,32 @@ function LoadAtDestinationTask:update(dt)
                                     if objectsAvailable and (self.ualIterations < self.numberOfSelectedFillTypes) then
                                         self.ualIterations = self.ualIterations + 1
                                         self.vehicle.ad.stateModule:nextSelectedFillType()
+                                        if self.vehicle.lastSpeedReal < 0.0005 and AutoDrive.getAllCurtainsOpen(self.trailers, true) then
+                                            AutoDrive.activateALTrailers(self.vehicle, self.trailers)
+                                        end
                                         self.retryTime = LoadAtDestinationTask.LOAD_RETRY_TIME
-                                    elseif self.filledToUnload or (AutoDrive.getSetting("unloadFillLevel", self.vehicle) == 0) then
+                                    elseif self.filledToUnload or (unloadFillLevelZero and not isALLoading) then
                                         self:finished()
                                         return
+                                    elseif not isALLoading and self.vehicle.lastSpeedReal < 0.0005 and AutoDrive.getAllCurtainsOpen(self.trailers, true) then
+                                        AutoDrive.activateALTrailers(self.vehicle, self.trailers)
                                     end
                                 end
-                            elseif self.filledToUnload or (AutoDrive.getSetting("unloadFillLevel", self.vehicle) == 0) then
+                            elseif self.filledToUnload then
                                 self:finished()
                                 return
+                            elseif unloadFillLevelZero and not isALLoading and self.lastFillLevel == self.fillLevel then
+                                self:finished()
+                                return
+                            else
+                                if self.lastFillLevel ~= self.fillLevel then
+                                    self.lastFillLevel = self.fillLevel
+                                end
+                                if not isALLoading and self.vehicle.lastSpeedReal < 0.0005 and AutoDrive.getAllCurtainsOpen(self.trailers, true) then
+                                    AutoDrive.activateALTrailers(self.vehicle, self.trailers)
+                                end
                             end
-                        else
+                        elseif not hasAL then
                             self.vehicle.ad.trailerModule:update(dt)
                             if not self.vehicle.ad.trailerModule:isActiveAtTrigger() then
                                 -- check fill levels only if not still filling something
