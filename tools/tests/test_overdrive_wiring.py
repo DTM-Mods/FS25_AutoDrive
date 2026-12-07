@@ -76,10 +76,14 @@ s.execute("""
     KRONE = trailer({"coverAnimationLeftFront", "coverAnimationLeftBack", "coverAnimationRightFront", "coverAnimationRightBack"})
     AutoDrive.openCurtain(KRONE)
 """)
-# DRIVE-030 front and back sections: only the back ones are forced, and only they count
+# DRIVE-030 opening only opens rear sections; closing shuts ALL open sections (including front)
 assert s.eval("KRONE.anim.coverAnimationLeftBack") == 1 and s.eval("KRONE.anim.coverAnimationRightBack") == 1
 assert s.eval("KRONE.anim.coverAnimationLeftFront") == 0 and s.eval("KRONE.anim.coverAnimationRightFront") == 0
-s.execute("KRONE.anim.coverAnimationLeftBack = 0; KRONE.anim.coverAnimationRightBack = 0; KRONE.anim.coverAnimationLeftFront = 1")
+s.execute("KRONE.anim.coverAnimationLeftFront = 1; KRONE.anim.coverAnimationRightFront = 1")
+assert s.eval("AutoDrive.isCurtainClosed(KRONE)") is False
+s.execute("AutoDrive.closeAllCurtains({KRONE}, false)")
+assert s.eval("KRONE.anim.coverAnimationLeftBack") == 0 and s.eval("KRONE.anim.coverAnimationRightBack") == 0
+assert s.eval("KRONE.anim.coverAnimationLeftFront") == 0 and s.eval("KRONE.anim.coverAnimationRightFront") == 0
 assert s.eval("AutoDrive.isCurtainClosed(KRONE)") is True
 
 # "rear" naming also limits to rear curtains only, and setTrailerCoverOpen skips curtain trailers with spec_cover

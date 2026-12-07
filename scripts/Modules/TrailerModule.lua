@@ -81,6 +81,7 @@ function ADTrailerModule:reset()
         end
     end
     AutoDrive.setTrailerCoverOpen(self.vehicle, self.trailers, false)
+    AutoDrive.closeAllCurtains(self.trailers, false)
     AutoDrive.setAugerPipeOpen(self.trailers, false)
     self:handleTrailerReversing(false)
     self.count = 0

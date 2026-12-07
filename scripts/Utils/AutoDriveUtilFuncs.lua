@@ -650,9 +650,10 @@ local function logCurtainSetupOnce(vehicle, curtains, matched)
 end
 
 -- calls fn(name, animation) once per curtain animation of the trailer
--- PropaineX edit (od.74): a trailer with front and back curtain sections (Krone Profiliner: coverAnimationLeftFront/
--- LeftBack/RightFront/RightBack) only has its BACK sections forced; the front ones are left as the player set them.
-local function forEachCurtain(vehicle, fn)
+-- When allSections is false/nil (opening), trailers with front and back curtain sections (Krone Profiliner:
+-- coverAnimationLeftFront/LeftBack/RightFront/RightBack) only open their BACK sections; when allSections is true
+-- (closing / checking closed), every curtain section is checked and closed so front curtains never stay bunched open.
+local function forEachCurtain(vehicle, fn, allSections)
     local spec = vehicle.spec_trailer
     if spec == nil or spec.tipSides == nil or vehicle.playAnimation == nil or vehicle.getIsAnimationPlaying == nil then
         return
@@ -680,7 +681,8 @@ local function forEachCurtain(vehicle, fn)
     end
     local matched = {}
     for _, c in ipairs(curtains) do
-        local use = (hasBack and isBackCurtainName(c.name))
+        local use = allSections == true
+            or (hasBack and isBackCurtainName(c.name))
             or ((not hasBack) and hasFront and (not isFrontCurtainName(c.name)))
             or ((not hasBack) and (not hasFront))
         if use then
@@ -688,7 +690,9 @@ local function forEachCurtain(vehicle, fn)
             fn(c.name, c.anim)
         end
     end
-    logCurtainSetupOnce(vehicle, curtains, matched)
+    if not allSections then
+        logCurtainSetupOnce(vehicle, curtains, matched)
+    end
 end
 
 function AutoDrive.hasCurtainAnimations(vehicle)
@@ -707,7 +711,7 @@ function AutoDrive.closeCurtain(vehicle)
         if vehicle:getAnimationTime(name) > 0.01 and not vehicle:getIsAnimationPlaying(name) then
             vehicle:playAnimation(name, anim.closeSpeedScale, vehicle:getAnimationTime(name), false)
         end
-    end)
+    end, true)
 end
 
 function AutoDrive.closeAllCurtains(trailers, onlyUAL)
@@ -780,12 +784,11 @@ function AutoDrive.getAllCurtainsOpen(trailers, onlyUAL)
 end
 
 function AutoDrive.isCurtainClosed(vehicle)
-    -- PropaineX edit (od.74): checks the same curtains that are forced (back only on front/back trailers),
-    -- so an open front curtain never holds a truck back
+    -- Check every curtain section so no open front/back curtain is ever considered closed
     local ret = true
     forEachCurtain(vehicle, function(name, anim)
         ret = ret and vehicle:getAnimationTime(name) <= 0.01
-    end)
+    end, true)
     return ret
 end
 

@@ -103,11 +103,12 @@ function LoadAtDestinationTask:update(dt)
                 -- local waitForALUnloadTime = AutoDrive.getSetting("ALUnloadWaitTime", self.vehicle)
 
                 local hasAL = self.vehicle.ad.hasAL or self.vehicle.ad.trailerModule:getHasAL()
+                local curtainsReady = false
                 if hasAL then
                     self.vehicle.ad.hasAL = true
                     -- UAL special handling - loading only possible if vehicle not moving -> self.lastSpeedReal < 0.0005
                     -- Wait briefly for curtains to open, but never block forever if a curtain anim does not report 100%
-                    local curtainsReady = AutoDrive.getAllCurtainsOpen(self.trailers, true)
+                    curtainsReady = AutoDrive.getAllCurtainsOpen(self.trailers, true)
                     local curtainWaitDone = self.curtainWaitTimer:timer(self.vehicle.lastSpeedReal < 0.0005, LoadAtDestinationTask.AL_CURTAIN_WAIT_TIME, dt)
                     if not self.activatedUALLoading then
                         if self.vehicle.lastSpeedReal < 0.0005 and (curtainsReady or curtainWaitDone) then

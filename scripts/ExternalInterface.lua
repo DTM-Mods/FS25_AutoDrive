@@ -830,8 +830,34 @@ function AutoDrive.logALPickup(vehicle, trailers, stage, curtainsReady)
         if ual ~= nil then
             local avail = unit.ualGetTotalAvailableCount ~= nil and unit:ualGetTotalAvailableCount() or "?"
             local belts = unit.spec_tensionBelts ~= nil and unit.spec_tensionBelts.areAllBeltsFastened
-            table.insert(details, string.format("isLoading=%s avail=%s belts=%s ualStart=%s",
-                tostring(ual.isLoading), tostring(avail), tostring(belts), tostring(unit.ualStartLoad ~= nil)))
+            local matIdx = ual.currentMaterialIndex or ual.currentMaterialTypeIndex
+            local loadSide = ual.currentLoadSide or ual.loadSide
+            local loadingFilter = ual.currentLoadingFilter ~= nil and ual.currentLoadingFilter or ual.loadingFilter
+            local availCount, validCount, sample = 0, 0, nil
+            local ualSpec = ADUnloadFilter ~= nil and ADUnloadFilter.getUAL ~= nil and ADUnloadFilter.getUAL(unit) or nil
+            for obj, _ in pairs(ual.availableObjects or {}) do
+                availCount = availCount + 1
+                local isValid = nil
+                if ualSpec ~= nil and type(ualSpec.isValidForLoading) == "function" then
+                    isValid = ualSpec.isValidForLoading(unit, obj)
+                    if isValid then
+                        validCount = validCount + 1
+                    end
+                end
+                if sample == nil and type(obj) == "table" then
+                    local ft = ADUnloadFilter ~= nil and ADUnloadFilter.getObjectProduct ~= nil and ADUnloadFilter.getObjectProduct(obj) or nil
+                    local ftName = (ft ~= nil and g_fillTypeManager ~= nil and g_fillTypeManager.getFillTypeNameByIndex ~= nil)
+                        and g_fillTypeManager:getFillTypeNameByIndex(ft) or tostring(ft)
+                    local mount = obj.getDynamicMountType ~= nil and obj:getDynamicMountType() or obj.dynamicMountType
+                    sample = string.format("%s(valid=%s,mount=%s)", tostring(ftName), tostring(isValid), tostring(mount))
+                end
+            end
+            table.insert(details, string.format(
+                "isLoading=%s avail=%s/%d valid=%d belts=%s mat=%s side=%s filter=%s autoLoadObjs=%s sample=%s ualStart=%s",
+                tostring(ual.isLoading), tostring(avail), availCount, validCount, tostring(belts),
+                tostring(matIdx), tostring(loadSide), tostring(loadingFilter),
+                tostring(ual.currentAutoLoadObjects ~= nil or (ual.loadedObjects ~= nil and next(ual.loadedObjects) ~= nil)),
+                tostring(sample or "none"), tostring(unit.ualStartLoad ~= nil)))
         end
     end
     Logging.info("[AD] AL pickup %s (%s): curtainsOpen=%s fill=%.0f/%.0f %s",

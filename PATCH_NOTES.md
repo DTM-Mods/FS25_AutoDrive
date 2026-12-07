@@ -3,6 +3,17 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.100 (2026-12-07, PropaineX): close all curtain sections on departure + deeper UAL pickup logs
+*Untested in the game. Offline tests (`test_overdrive_wiring.py`, `test_al_load.py`, `test_keys_package.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 799c3362...ed04; od.99 archived 20261207-113421).*
+
+- Fixed: `AutoDrive.closeCurtain`, `AutoDrive.isCurtainClosed`, and `ADTrailerModule:reset` now check and close
+  all curtain sections (including `LeftFront` and `RightFront`) so any front curtain already left open in a
+  savegame or opened during loading is shut cleanly and never stays bunched up on the road, while
+  `AutoDrive.openCurtain` still opens only the rear sections.
+- Diagnostics: `AutoDrive.logALPickup` now also records `mat`, `side`, `filter`, `validCount`, and a sample
+  available pallet's validity/mount state on pickup start/retrigger/finish (and fixes `curtainsReady` scope on
+  retrigger logs).
+
 ## 3.0.1.4-od.99 (2026-12-07, PropaineX): rear-only curtains on curtainsiders (no spec_cover conflict)
 *Untested in the game. Offline tests (`test_overdrive_wiring.py`, `test_field_extras.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 af5404d1...2720; od.98 archived 20261207-105842).*
 
