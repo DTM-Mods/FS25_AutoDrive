@@ -80,3 +80,11 @@ out of the harvester's path on the way. Code: `scripts/Tasks/CatchCombinePipeTas
 - **CATCH-043** Chase side forced to left on a Courseplay forage harvester that stands and waits to be unloaded, the
   unloader parked close behind it and to its right: the unloader drives round to the harvester's left side and the
   harvester starts working again. [manual]
+
+## Every path search starts clean
+- **CATCH-050** A new path search (the tasks reset the path finder before each one) starts with nothing left over
+  from an aborted search, with either path finder (Settings, Pathfinder: A* or Custom), so a path the search finds is
+  the path that gets driven. Before od.100, with Custom, one aborted search (no path, the 10 second timeout, a chase
+  straight away, a move aside given up) left every path found after it empty until the game was loaded again: the
+  unloader planned again and again (`No way to the combine found, trying again`) and leaving a field or driving to a
+  destination could not calculate a path. With A*, a short path found close to the target (Dubins) is driven as found.

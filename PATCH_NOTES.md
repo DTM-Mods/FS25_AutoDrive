@@ -3,6 +3,15 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.100 (2026-12-08): unloaders with the Custom pathfinder no longer replan after one failed search
+*Untested in the game. Offline tests (`test_pathfinder_clean_start.py`, full `run_all.py` suite) passed. TEST BUILD, not in /FTPness.*
+
+- Fixed: with the Pathfinder setting on Custom, one failed or canceled path search (no path, the 10 second
+  timeout, chasing the combine straight away, a move aside given up) made every later search come back empty
+  until the game was loaded again. Unloaders kept re-planning ("No way to the combine found, trying again"),
+  and leaving a field or driving to a destination could not calculate a path. Every new search now starts
+  clean, with either pathfinder (CATCH-050).
+
 ## 3.0.1.4-od.99 (2026-12-07, PropaineX): rear-only curtains on curtainsiders (no spec_cover conflict)
 *Untested in the game. Offline tests (`test_overdrive_wiring.py`, `test_field_extras.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 af5404d1...2720; od.98 archived 20261207-105842).*
 
