@@ -75,6 +75,7 @@ def main():
         run("test_unloader_sim.py"),
         run("test_catch_front_safety.py"),
         run("test_catch_chase_side.py"),
+        run("test_pathfinder_clean_start.py"),
         run("test_unloader_approach.py"),
         run("test_folders.py"),
         run("test_keys_package.py"),

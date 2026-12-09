@@ -133,6 +133,8 @@ function PathFinderModule:reset()
     self.pathFinderTime = AutoDrive.getSetting("pathFinderTime")
     self.max_pathfinder_steps = 0
     self.vehicleMinHeight = math.max(self.vehicle.size and self.vehicle.size.height and self.vehicle.size.height, 6) -- min height for collision detection 5m
+    -- Overdrive (od.100): abort() sets it, also on Custom; left set, every found path stayed empty (CATCH-050)
+    self.dubinsDone = false
 
     if AutoDrive.getSetting("Pathfinder") == 1 then
         self.PP_UP = 0
@@ -155,7 +157,6 @@ function PathFinderModule:reset()
             "unknown"
         }
         self.minTurnRadius = AutoDrive.getDriverRadius(self.vehicle)
-        self.dubinsDone = false
         self.dubinsCount = 0
         self.isNewPF = true
         self.pathFinderTime = 3
