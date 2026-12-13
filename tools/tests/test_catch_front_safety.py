@@ -192,7 +192,7 @@ check("rear corner back-off stops at 15 m and stays stopped after drift", """
     V.z=-15; FOLLOW:updateTurnBack(16); assert(FOLLOW.turnBackDone and REVERSES==2)
     V.z=-14; FOLLOW:updateTurnBack(16); assert(REVERSES==2)
 """)
-# PIPE-032 the wrong side is remembered across tasks and cleared when unloading starts
+# PIPE-053 the wrong side is remembered across tasks and cleared when unloading starts
 check("wrong side remembered across tasks and cleared after unloading starts", """
     AutoDrive.getPipeSide=function() return 1 end
     worldToLocal=function(v,x,y,z)
@@ -206,12 +206,12 @@ check("wrong side remembered across tasks and cleared after unloading starts", "
     FOLLOW:setUp(); assert(FOLLOW.rememberedWrong and FOLLOW.pushedOutSide==-1)
     FOLLOW:forgetWrongSide(); assert(MODE.odWrongSide==nil and FOLLOW.rememberedWrong==nil)
 """)
-# PIPE-032 another harvester does not inherit it
+# PIPE-053 another harvester does not inherit it
 check("a new harvester does not inherit the old harvester's wrong side", """
     MODE.odWrongSide={combine={},side=-1}; FOLLOW:setUp()
     assert(MODE.odWrongSide==nil and FOLLOW.pushedOutSide==nil)
 """)
-# PIPE-032 the crossing stays outside the 12 m tail clearance
+# PIPE-053 the crossing stays outside the 12 m tail clearance
 check("remembered crossing target cannot cut inside the 12 m tail clearance", """
     localToWorld=function(v,x,y,z)
         local dx,_,dz=localDirectionToWorld(v,x,y,z); return v.x+dx,y,v.z+dz
@@ -222,7 +222,7 @@ check("remembered crossing target cannot cut inside the 12 m tail clearance", ""
     local lane=FOLLOW:getLaneApproach(-8,-10,8,2,5)
     assert(lane.steer.z<=-17)
 """)
-# PIPE-032 a let-it-pass hold in the front strip moves aside
+# PIPE-053 a let-it-pass hold in the front strip moves aside
 check("let-it-pass hold in the front strip starts moving clear", """
     Dischargeable={DISCHARGE_STATE_OBJECT=1}; C.lastSpeedReal=0.003
     V.x=0; V.z=25; V.h=math.pi; V.lastSpeedReal=0
@@ -234,7 +234,7 @@ check("let-it-pass hold in the front strip starts moving clear", """
     MODE.state=1; V.ad.taskModule.activeTask=FOLLOW
     FOLLOW:updatePipeLock(16); assert(MODE.state==99)
 """)
-# PIPE-032 a wrong-side hold in the front strip moves aside
+# PIPE-053 a wrong-side hold in the front strip moves aside
 check("wrong-side hold in the front strip also starts moving clear", """
     V.x=-8; V.z=25; FOLLOW.wrongSideTime=2000
     MODE.state=1; V.ad.taskModule.activeTask=FOLLOW

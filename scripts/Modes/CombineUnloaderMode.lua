@@ -996,6 +996,9 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
     end
 
     self.pipeSide = AutoDrive.getPipeSide(self.combine)
+    -- od.103 (PIPE-054): recovery must honor the actual pipe lane's sensors, independent of chase selection.
+    self.pipeLaneBlocked = (self.pipeSide == AutoDrive.CHASEPOS_LEFT and leftBlocked)
+        or (self.pipeSide == AutoDrive.CHASEPOS_RIGHT and rightBlocked) or false
     self.targetFillUnit, self.targetFillNode, self.targetAutoAimTargetNode = AutoDrive.getNextFreeDischargeableUnit(self.vehicle)
 
     local sideChaseTermX = self:getSideChaseOffsetX()
@@ -1120,10 +1123,36 @@ function CombineUnloaderMode:getPipeChasePosition(planningPhase)
             sideIndex = AutoDrive.CHASEPOS_REAR
             chaseNode = rearChasePos
          end
+        self:logChaseChoice(sideIndex, leftBlocked, rightBlocked, planningPhase, joint) -- od.102 (PIPE-014)
     end
 
     self.chasePosIndex = sideIndex
     return chaseNode, self.chasePosIndex
+end
+
+-- od.102 (PIPE-014): every input of the side choice at a bunker harvester into the game log, once per change
+function CombineUnloaderMode:logChaseChoice(sideIndex, leftBlocked, rightBlocked, planningPhase, joint)
+    if Logging == nil or Logging.info == nil then
+        return
+    end
+    local function yn(b) return b and "yes" or "no" end
+    local jointX = "-"
+    if joint ~= nil then
+        local jx, jy, jz = getWorldTranslation(joint)
+        jointX = string.format("%.2f", AutoDrive.worldToLocal(self.combine, jx, jy, jz, AutoDrive.getPipeSideFrame(self.combine)))
+    end
+    local key = string.format("%s|%s|%s|%s|%s|%s|%s", tostring(self.pipeSide), tostring(sideIndex), yn(leftBlocked),
+        yn(rightBlocked), yn(self:isUnloaderOnCorrectSide(self.pipeSide)), yn(planningPhase == true),
+        yn(AutoDrive.isPipeOut(self.combine)))
+    if key == self.odChaseLog then
+        return
+    end
+    self.odChaseLog = key
+    local sm = self.vehicle.ad ~= nil and self.vehicle.ad.stateModule or nil
+    local name = ((sm ~= nil and sm.getName ~= nil) and sm:getName() or "?") .. " #" .. tostring(self.vehicle.id) -- two trucks may share a name
+    Logging.info("[AD] %s chase choice: pipe %s, chase %s, left blocked %s, right blocked %s, on pipe side %s, planning %s, pipe out %s, joint x %s",
+        tostring(name), tostring(self.pipeSide), tostring(sideIndex), yn(leftBlocked), yn(rightBlocked),
+        yn(self:isUnloaderOnCorrectSide(self.pipeSide)), yn(planningPhase == true), yn(AutoDrive.isPipeOut(self.combine)), jointX)
 end
 
 -- od.87: the truck locks on to the pipe tip within this distance of a bunker harvester (joint before)

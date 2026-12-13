@@ -51,13 +51,16 @@ what happens when the harvester leaves or finishes. Code: `scripts/Manager/Unloa
   holds still under the pipe; the harvest manager sends an unloader as soon as the combine works on a field,
   without the pre-call level, the "almost full" cut-off or holding back the rear chase; the three "combine nearly
   full" give-ups are off.
-- **HARV-032** With Active unloading on, an unloader whose chase spot is behind a standing harvester holds still;
+- ~~**HARV-032**~~ Retired in od.103, replaced by HARV-033.
+- **HARV-033** With Active unloading on, an unloader whose chase spot is behind a standing harvester holds still;
   after 10 seconds without anything falling in and not beside the pipe, it drives forward round the harvester (path
   finder kept to the field) to 25 m behind its tail. Beside the pipe with crop falling in it stays; beside the pipe
   with nothing falling, the trailer is moved along under the pipe first (after 8 seconds), and only when that does
   not help, or it is too far out, it goes round. The drive round has legs ahead, beside and behind the harvester,
   plans the next leg on arrival and gives up when the harvester rolls; it is done only when the whole rig is clear of
   the harvester, otherwise it counts as failed. The timer starts again when the harvester rolls.
+
+  Wrong-side recovery (PIPE-053 and PIPE-054) takes priority over this ordinary rear waiting behavior.
 
 ## When the harvester leaves or finishes
 - **HARV-040** When a harvester stops working (off to refuel or repair, helper off, pipe folded), its unloader and a

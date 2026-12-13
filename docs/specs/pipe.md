@@ -30,6 +30,15 @@ reverses into the harvester's front. Code: `scripts/Utils/CombineUtil.lua`, `scr
   pipe joint such as the Lexion, X9, S7 or CR11), the side the outlet is on right now counts, folded or moving, in the
   harvester's direction of travel (AutoDrive's own rule), when it is more than 0.5 m off the center line; it is not
   remembered, so a deployed outlet still decides once seen. An outlet within 0.5 m of the center line gives no side.
+- **PIPE-012** On an articulated harvester whose pipe sits on another part than the front one (Ropa Tiger: pipe on
+  the rear half), the pipe joint, the unfold side and the outlet are measured from the part that carries the pipe,
+  so steering or crab steering never moves the pipe to the other side or into the center strip. Harvesters with the
+  pipe on the front part, trailed harvesters and reverse-attached ones are measured as before.
+- **PIPE-013** Each time the unloader's side, the harvester's pipe side or the chase side changes, one line goes into
+  the game log: `[AD] <unloader> side check: truck <side>, pipe <side>, local x <m> z <m>, chase <side>`.
+- **PIPE-014** At a bunker harvester, each time the chase choice or one of its inputs changes, one line goes into the
+  game log: `[AD] <unloader> chase choice: pipe <side>, chase <side>, left blocked <yes/no>, right blocked <yes/no>,
+  on pipe side <yes/no>, planning <yes/no>, pipe out <yes/no>, joint x <m>`.
 
 ## Pipe offset front/back
 - **PIPE-010** The setting Pipe Offset Front/Back (`pipeZOffset`, -5 m to +5 m in 0.25 m, shown as `-5.0m` ...
@@ -59,10 +68,7 @@ reverses into the harvester's front. Code: `scripts/Utils/CombineUtil.lua`, `scr
   when the chase line still holds the previous row's heading.
 - **PIPE-031** A combine unloader never reverses into the area in front of the harvester it unloads: it stops and
   holds; behind the harvester, and in every other mode, it reverses as before.
-- **PIPE-032** An unloader that holds on the wrong side remembers that side for the same harvester across new
-  approaches, so it crosses behind the tail (outside a 12 m tail clearance) onto the pipe side; the memory is cleared
-  once unloading starts and is not taken over by another harvester. A wait to let the harvester pass, or on the
-  wrong side, inside the front strip starts a move aside instead.
+- ~~**PIPE-032**~~ Retired in od.103, replaced by PIPE-053 and PIPE-054.
 - **PIPE-033** Backing off at a corner stops after 15 m and stays stopped, also when the vehicle drifts back a little.
 
 ## Which side the unloader takes
@@ -83,6 +89,22 @@ reverses into the harvester's front. Code: `scripts/Utils/CombineUtil.lua`, `scr
 - **PIPE-051** Once a combine's pipe is fully out and the unloader is within 10 m, it aims at the pipe tip and stays
   on the tip until it is more than 15 m away or the pipe is no longer fully out; it does not switch between the
   joint and the tip around 10 m.
-- **PIPE-052** With the wrong side remembered and too close behind the tail to cross at the 12 m clearance, the
-  unloader stops and lets a moving harvester pull away until it can cross (that stop in the front strip moves it
-  aside instead, as in PIPE-032); only at a standing harvester does it drive round behind it (25 m behind its tail).
+- ~~**PIPE-052**~~ Retired in od.103, replaced by PIPE-054.
+- **PIPE-053** On the first detection of a bunker unloader clearly on the side without the pipe, it remembers that
+  side immediately in both the current chase and the unloader mode. The same harvester keeps that memory across
+  replacement approach tasks until unloading starts; another harvester or restarting the job clears it. Before
+  another approach alongside, recovery must line up on the pipe side behind the tail. A rear-follow target, a folded
+  pipe, a stationary harvester or the ordinary far-distance chase must not bypass recovery. Centered trucks and
+  unloaders already on the pipe side do not start this recovery; forage harvesters keep their existing behavior.
+- **PIPE-054** During wrong-side recovery the cab must clear the tail by at least 12 m before crossing. Too close to
+  a moving harvester, the unloader holds and lets it pull away; a hold in the front strip moves aside first. Too close
+  to a standing harvester, it uses the existing route around the harvester (behind it when already behind the tail).
+  Once clear it crosses toward a lane on the actual pipe side, independent of the rear chase target, at no more than
+  the harvester's speed or 4 km/h, whichever is greater. It does not cross into a blocked pipe lane. Recovery ends only
+  within 1.5 m of the pipe lane, outside the harvester's half width and facing within 30 degrees of its heading; merely
+  crossing the center line does not end recovery. A new wrong-side detection reopens recovery even after alignment.
+- **PIPE-055** Changes between recovery holding, routing around, crossing, blocked-lane waiting and alignment write
+  one game-log line naming the truck, its side, the pipe side and its position; unchanged states do not repeat it.
+- **PIPE-056** During recovery, a crossing steer point temporarily behind an angled cab must not make the
+  ordinary under-pipe speed calculation stop the truck. Crossing keeps its bounded positive speed and the existing
+  trailer steering and jackknife protection until it lines up.

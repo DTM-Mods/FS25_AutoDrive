@@ -179,6 +179,21 @@ end
 -- od.92: an outlet further than this off the center line gives the side before one was learned (PIPE-009)
 AutoDrive.FOLDED_SIDE_MIN = 0.5 -- m
 
+-- od.102 (PIPE-012): the frame the pipe side is measured in. An articulated self-propelled harvester whose pipe is on
+-- another part than the front one (Ropa Tiger: pipe on the rear half) is measured from that part, so steering or crab
+-- steering can't swing the joint into the center strip or onto the other side. Everything else: ADRootNode as before.
+function AutoDrive.getPipeSideFrame(combine)
+    local ad = combine.ad
+    if ad ~= nil and ad.ADRootNode == nil and not combine.isTrailedHarvester and not ad.isReverseAttached
+        and combine.components ~= nil and #combine.components > 1 then
+        local root = AutoDrive.getPipeRoot(combine)
+        if root ~= nil and root ~= 0 and root ~= combine.components[1].node then
+            return root
+        end
+    end
+    return ad ~= nil and ad.ADRootNode or nil
+end
+
 -- ret: -1 right, 1 left, 0 behind
 -- not for sugarcane harvesters, choppers!!!
 function AutoDrive.getPipeSide(combine)
@@ -187,10 +202,11 @@ function AutoDrive.getPipeSide(combine)
     -- od.89: decided by the pipe JOINT's strip (AutoDrive.getHarvesterStrip). Joint in the center strip: the way the
     -- pipe unfolds (AutoDrive.getPipeUnfoldSide). Only if neither answers: learn from a deployed outlet as before.
     if combine.ad ~= nil and combine.ad.isHarvester then
+        local frame = AutoDrive.getPipeSideFrame(combine) -- od.102 (PIPE-012)
         local joint = AutoDrive.getPipeJoint(combine)
         if joint ~= nil then
             local jx, jy, jz = getWorldTranslation(joint)
-            local jlx = AutoDrive.worldToLocal(combine, jx, jy, jz, combine.ad.ADRootNode)
+            local jlx = AutoDrive.worldToLocal(combine, jx, jy, jz, frame)
             local strip = AutoDrive.getHarvesterStrip(combine, jlx)
             if strip == 0 then
                 strip = AutoDrive.getPipeUnfoldSide(combine, joint, jlx)
@@ -206,7 +222,7 @@ function AutoDrive.getPipeSide(combine)
             local node = AutoDrive.getDischargeNode(combine)
             if node ~= nil then
                 local x, y, z = getWorldTranslation(node)
-                local lx = AutoDrive.worldToLocal(combine, x, y, z, combine.ad.ADRootNode)
+                local lx = AutoDrive.worldToLocal(combine, x, y, z, frame)
                 local strip = AutoDrive.getHarvesterStrip(combine, lx)
                 if strip ~= 0 then
                     combine.ad.travelPipeSide = strip
@@ -223,7 +239,7 @@ function AutoDrive.getPipeSide(combine)
         local outlet = AutoDrive.getDischargeNode(combine)
         if outlet ~= nil then
             local ox, oy, oz = getWorldTranslation(outlet)
-            local olx = AutoDrive.worldToLocal(combine, ox, oy, oz, combine.ad.ADRootNode)
+            local olx = AutoDrive.worldToLocal(combine, ox, oy, oz, frame)
             if math.abs(olx) > AutoDrive.FOLDED_SIDE_MIN then
                 return AutoDrive.sign(olx)
             end
@@ -305,7 +321,7 @@ function AutoDrive.getPipeUnfoldSide(combine, joint, jointX)
     setRotation(helper, st.rotation[1], st.rotation[2], st.rotation[3])
     local wx, wy, wz = localToWorld(helper, vx, vy, vz)
     delete(helper)
-    local lx = AutoDrive.worldToLocal(combine, wx, wy, wz, combine.ad.ADRootNode)
+    local lx = AutoDrive.worldToLocal(combine, wx, wy, wz, AutoDrive.getPipeSideFrame(combine)) -- od.102 (PIPE-012)
     local side = AutoDrive.getHarvesterStrip(combine, lx)
     if side == 0 and math.abs(lx - jointX) > 0.25 then
         side = AutoDrive.sign(lx - jointX)
