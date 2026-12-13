@@ -3,6 +3,17 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.101 (2026-12-07, PropaineX): fix loadside="none" on Universal Autoload trailers + expanded pickup diagnostics
+*Untested in the game. Offline tests (`test_al_load.py`, `test_overdrive_wiring.py`, `test_keys_package.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness and local mods 2026-12-07 (88 files, SHA-256 aef89bdc...0268; od.100 archived 20261207-115719; diagnostic build).*
+
+- Fixed: `AutoDrive:setALOn` now checks `AutoDrive.ensureALLoadside(object)` so a Universal Autoload trailer
+  saved or reset with `loadside="none"` (like `Profi Liner` `vehicle48f70cf` in `savegame1/vehicles.xml`) is
+  switched to `"both"` before `ualStartLoad()` runs, instead of leaving `isValidForLoading` returning `false` for
+  all pallets (`valid=0`), while preserving explicit `"left"` or `"right"` choices.
+- Diagnostics: expanded `AutoDrive.logALPickup` to log `mount0`, up to 4 distinct `availableObjects` samples
+  (`fillType`, validity, `mount`), `currentState` side/filter/material, and `ual*` methods on the trailer if
+  `valid == 0` with pallets present.
+
 ## 3.0.1.4-od.100 (2026-12-07, PropaineX): close all curtain sections on departure + deeper UAL pickup logs
 *Untested in the game. Offline tests (`test_overdrive_wiring.py`, `test_al_load.py`, `test_keys_package.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness 2026-12-07 (88 files, SHA-256 799c3362...ed04; od.99 archived 20261207-113421).*
 

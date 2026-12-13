@@ -417,4 +417,27 @@ s.execute("""
     assert(isFinished0(), "unloadFillLevel==0 continues after retry if still not loading")
 """)
 
+# 7. Trailer with loadside=="none" gets switched to "both", while "left" stays untouched
+s.execute("""
+    local taskN, _, trailerN, isFinishedN = makeScenario({
+        curtainTime = 1.0,
+        onStartLoad = function(t)
+            if t.spec_universalAutoload.currentState.loadside ~= "none" then
+                t.fillLevel = 33
+            end
+        end,
+    })
+    trailerN.spec_universalAutoload.currentState = {loadside = "none"}
+    function trailerN:ualSetLoadside(side) self.spec_universalAutoload.currentState.loadside = side end
+    taskN:update(100)
+    assert(trailerN.spec_universalAutoload.currentState.loadside == "both", "loadside=none must switch to both")
+    assert(isFinishedN(), "loads once loadside is no longer none")
+
+    local taskL, _, trailerL = makeScenario({curtainTime = 1.0})
+    trailerL.spec_universalAutoload.currentState = {loadside = "left"}
+    function trailerL:ualSetLoadside(side) self.spec_universalAutoload.currentState.loadside = side end
+    taskL:update(100)
+    assert(trailerL.spec_universalAutoload.currentState.loadside == "left", "explicit loadside=left stays untouched")
+""")
+
 print("ALL AL LOAD TESTS PASSED")
