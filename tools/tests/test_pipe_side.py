@@ -161,6 +161,50 @@ lua.execute("fixture(0,-1); C.spec_pipe.nodes={{node=world(C,0.2,2)}}")
 # PIPE-008 joint in the center: the deployed outlet decides
 assert lua.eval("AutoDrive.getPipeSide(C)") == -1
 
+# od.102: articulated harvester (Ropa Tiger 6S geometry): the pipe joint sits on the REAR half, 1.33 m left of its
+# center line and 6.07 m behind the articulation joint; the front half (components[1]) is the travel frame.
+articulated = 0
+lua.execute("""
+SAVED_W2L = AutoDrive.worldToLocal
+AutoDrive.worldToLocal = function(c, x, y, z, node)
+    local f = (node ~= nil and node.h ~= nil) and node or c.front
+    x = x - f.x; z = z - f.z
+    return x*math.cos(f.h)-z*math.sin(f.h), y, x*math.sin(f.h)+z*math.cos(f.h)
+end
+function tiger(h, art, pipeOnFront)
+    local front = {x = 100, z = 200, h = h}
+    local pivot = world(front, 0, 3.62)
+    local rear = {x = pivot.x, z = pivot.z, h = h + art}
+    C = {x = front.x, z = front.z, h = h, front = front, size = {width = 3.15, length = 12.3},
+         ad = {isHarvester = true}, spec_pipe = {currentState = 1}, out = false,
+         components = {{node = front}, {node = rear}}}
+    local carrier = pipeOnFront and front or rear
+    C.ad.pipeRoot = carrier
+    C.spec_pipe.nodes = {{node = world(carrier, 1.33, pipeOnFront and -2.45 or -6.07)}}
+    C.tip = world(carrier, 2.6, pipeOnFront and 0.5 or -3.0)
+    C.spec_dischargeable = {dischargeNodes = {{node = C.tip}}}
+end
+""")
+for heading in (0, 0.4, 1.5707963267948966, 3.141592653589793, -2.4):
+    for art in (-0.52, -0.35, -0.26, -0.12, 0, 0.12, 0.26, 0.35, 0.52):
+        lua.execute(f"tiger({heading},{art},false)")
+        # PIPE-012 steering or crab steering never moves the pipe side of an articulated harvester
+        assert lua.eval("AutoDrive.getPipeSide(C)") == 1, (heading, art)
+        articulated += 1
+# PIPE-012 pipe on the front part: measured from the front as before (rear half swung 30 deg changes nothing)
+lua.execute("tiger(0.4,0.52,true)")
+assert lua.eval("AutoDrive.getPipeSide(C)") == 1
+assert lua.eval("AutoDrive.getPipeSideFrame(C)") is None
+# PIPE-012 trailed / reverse-attached harvesters keep their ADRootNode frame
+lua.execute("tiger(0,0.3,false); C.isTrailedHarvester = true")
+assert lua.eval("AutoDrive.getPipeSideFrame(C)") is None
+lua.execute("tiger(0,0.3,false); C.ad.ADRootNode = C.front")
+assert lua.eval("AutoDrive.getPipeSideFrame(C) == C.front")
+lua.execute("AutoDrive.worldToLocal = SAVED_W2L")
+fct_src = (ROOT / "scripts" / "Tasks" / "FollowCombineTask.lua").read_text(encoding="utf-8")
+# PIPE-013 every side-check change goes into the game log
+assert 'Logging.info("[AD] %s side check: truck %d, pipe %d, local x %.1f z %.1f, chase %s"' in fct_src
+
 # od.90: joint approach must apply the trailer Z offset so the trailer (not the cab) lines up under the pipe joint
 lua.execute("""
 fixture(0, 1); C.out = false; C.spec_pipe.currentState = 1
@@ -185,6 +229,18 @@ local target, side = MODE:getPipeChasePosition(true)
 assert(side == AutoDrive.CHASEPOS_LEFT, "expected left side, got " .. tostring(side))
 -- PIPE-006 the trailer's fill point lines up with the joint
 assert(math.abs((target.z - C.z) - 10.55) < 1e-6, "expected trailer-offset Z +10.55, got " .. tostring(target.z - C.z))
+LOGS = {}; local savedLogging = Logging
+Logging = {info = function(f, ...) table.insert(LOGS, string.format(f, ...)) end}
+MODE.odChaseLog = nil
+MODE:getPipeChasePosition(true); MODE:getPipeChasePosition(true)
+-- PIPE-014 one line per change, with every input of the choice
+assert(#LOGS == 1, "expected 1 chase line, got " .. #LOGS)
+assert(LOGS[1] == "[AD] ? #nil chase choice: pipe 1, chase 1, left blocked yes, right blocked yes, on pipe side yes, planning yes, pipe out no, joint x 1.33", LOGS[1])
+MODE.isUnloaderOnCorrectSide = function() return false end
+MODE:getPipeChasePosition(false)
+-- PIPE-014 a changed input (truck off the pipe side, not planning): a new line
+assert(#LOGS == 2 and LOGS[2]:find("chase 3, left blocked yes, right blocked yes, on pipe side no, planning no", 1, true), LOGS[2])
+Logging = savedLogging
 """)
 
 # od.90: EmptyHarvesterTask must not deadlock on a Courseplay combine waiting for discharge when pipe is settled
@@ -237,4 +293,4 @@ for i = 1, 3 do task:update(1000) end
 assert(started == 1, "must hand off to startUnloading after CP pipe timeout, got " .. tostring(started))
 """)
 
-print(f"PASS: {cases} rotated left/right layouts; folding, stale cache, rear targets, blocked lanes, centerline and unknown-side holds; od.89 strips, {joints} joint layouts, od.90 jointZ trailer offset & CP pipe timeout")
+print(f"PASS: {cases} rotated left/right layouts; {articulated} articulated Tiger layouts; folding, stale cache, rear targets, blocked lanes, centerline and unknown-side holds; od.89 strips, {joints} joint layouts, od.90 jointZ trailer offset & CP pipe timeout")

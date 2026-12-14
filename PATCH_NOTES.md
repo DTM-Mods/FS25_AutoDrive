@@ -3,6 +3,39 @@
 Changes made on top of AutoDrive Overdrive (by chrisdfennell, based on AutoDrive by the AutoDrive Team).
 Newest first. "Untested" means it has not been tried in the game yet.
 
+## 3.0.1.4-od.103 (2026-12-13, PropaineX): enforce wrong-side recovery before another approach
+*Untested in the game. Full offline suite, 79 real approach checks, 60 turn simulations, Lua 5.1 syntax and
+local CI checks passed. All 363 requirements are accounted for; shared strict checks retain existing findings in
+AD_HANDOFF.md and ModHub metadata. Uploaded to the FTP server at /FTPness and /FarmingSimulator2025/mods on
+2026-12-13 (88 files, SHA-256 cef4d05880f06d1b98b48a3379c1462ab2fadf7a28d8b761c3ad464d51a9e072;
+previous copies archived).*
+
+- A bunker unloader that finds itself on the side without the pipe now activates its existing recovery memory
+  immediately. Rear-follow, a folded pipe and a standing harvester cannot send it into another wrong-side approach.
+- Recovery holds until the cab has 12 m of clearance behind the tail, crosses into the pipe-side lane, and hands back
+  to the normal approach after lining up. A blocked pipe lane makes it wait; too close to a standing harvester, it
+  uses the existing route around the harvester. Replacement approach tasks keep the recovery memory.
+- Crossover speed stays capped at the harvester's speed or 4 km/h, whichever is greater. An angled truck keeps moving
+  through its crossover instead of stopping because the steering target temporarily lies behind its cab.
+- Recovery changes are written to the server log, including holding, crossing, routing and alignment.
+- Requirements: PIPE-053, PIPE-054, PIPE-055, PIPE-056 and HARV-033.
+
+## 3.0.1.4-od.102 (2026-12-13, PropaineX): unloader on the pipe side of articulated harvesters (Ropa Tiger)
+*Untested in the game. Diagnostic build. Offline tests (`test_pipe_side.py`, full `run_all.py` suite), spec check
+(PIPE-012, PIPE-013, PIPE-014) and CI checks passed. Uploaded to /FTPness 2026-12-13 (88 files, SHA-256
+2d9eaa0d...a855; od.101 archived 20261213-023245). Does not yet fix the unloader running up the Tiger's right lane on
+field 42: the log lines are there to find out why.*
+
+- Fixed: the pipe side of an articulated harvester was measured from its front half, but the Ropa Tiger's pipe
+  joint sits on the rear half (1.33 m left, 6 m behind the articulation joint). Steering the rear half 20 degrees or
+  more put the joint on the right in AutoDrive's eyes, so the unloader chased the Tiger on the side without the pipe.
+  `AutoDrive.getPipeSideFrame` now measures the joint, the unfold side and the outlet from the part that carries the
+  pipe (PIPE-012). Harvesters with the pipe on the front part, trailed and reverse-attached ones are unchanged.
+- Diagnostics: the unloader's side check (truck side, pipe side, position beside the harvester, chase side) is
+  written to the game log on every change, so a wrong side can be read straight from the server log (PIPE-013).
+- Diagnostics: at a bunker harvester every input of the chase choice (pipe side, chase side, left/right lane blocked,
+  on the pipe side, planning, pipe out, joint x) is written to the game log once per change (PIPE-014).
+
 ## 3.0.1.4-od.101 (2026-12-07, PropaineX): fix loadside="none" on Universal Autoload trailers + expanded pickup diagnostics
 *Untested in the game. Offline tests (`test_al_load.py`, `test_overdrive_wiring.py`, `test_keys_package.py`, full `run_all.py` suite) and CI checks passed. Uploaded to /FTPness and local mods 2026-12-07 (88 files, SHA-256 aef89bdc...0268; od.100 archived 20261207-115719; diagnostic build).*
 

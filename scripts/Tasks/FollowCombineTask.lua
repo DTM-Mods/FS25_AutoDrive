@@ -62,6 +62,7 @@ function FollowCombineTask:forgetWrongSide()
     if mode ~= nil and mode.odWrongSide ~= nil then
         mode.odWrongSide = nil
         self.rememberedWrong = nil
+        self.wrongRecoveryState = nil
         self:diag("under the pipe, wrong side forgotten")
     end
 end
@@ -75,6 +76,7 @@ function FollowCombineTask:rememberWrongSide()
     local side, pipeSide = self:getSides()
     if pipeSide ~= 0 and side ~= 0 and side ~= pipeSide then
         mode.odWrongSide = {combine = self.combine, side = side}
+        self.rememberedWrong = true -- od.103 (PIPE-053): this chase must honor the memory too
         self:diag("remembered wrong side %d (pipe side %d)", side, pipeSide)
     end
 end
@@ -147,6 +149,7 @@ function FollowCombineTask:update(dt)
         self:updatePipeLock(dt)
         return
     end
+    if self.state == FollowCombineTask.STATE_CHASING and self:updateWrongSideRecovery(dt) then return end -- od.103
 
     if self.lastState ~= self.state then
         FollowCombineTask.debugMsg(self.vehicle, "FollowCombineTask:update %s -> %s", tostring(self:getStateName(self.lastState)), tostring(self:getStateName()))
@@ -667,8 +670,13 @@ function FollowCombineTask:updateStates(dt)
         local side, pipeSide, tx, tz = self:getSides()
         if side ~= self.reportedTruckSide or pipeSide ~= self.reportedPipeSide
             or self.chaseSide ~= self.reportedChaseSide then
-            self:diag("side check: truck %d, pipe %d, local x %.1f z %.1f, chase %s (left=1 right=-1 center/unknown=0)",
-                side, pipeSide, tx, tz, tostring(self.chaseSide))
+            -- od.102 (PIPE-013): into the game log, so a wrong side can be read from the server log
+            if Logging ~= nil and Logging.info ~= nil then
+                local sm = self.vehicle.ad.stateModule
+                local name = ((sm ~= nil and sm.getName ~= nil) and sm:getName() or "?") .. " #" .. tostring(self.vehicle.id) -- two trucks may share a name
+                Logging.info("[AD] %s side check: truck %d, pipe %d, local x %.1f z %.1f, chase %s", tostring(name),
+                    side, pipeSide, tx, tz, tostring(self.chaseSide))
+            end
             self.reportedTruckSide, self.reportedPipeSide, self.reportedChaseSide = side, pipeSide, self.chaseSide
         end
     end
@@ -1162,6 +1170,77 @@ function FollowCombineTask:shouldWaitForPipe(dt)
     return true
 end
 
+-- od.103 (PIPE-053..055): the existing wrong-side memory owns the crossover, even when the mode
+-- selects a rear waiting point. Do not derive the crossing lane from that rear point.
+function FollowCombineTask:updateWrongSideRecovery(dt)
+    local c = self.combine
+    if self.filled or not c.ad.isHarvester or c.ad.isChopper then return false end
+    local side, pipeSide, tx, tz = self:getSides()
+    if pipeSide == 0 then return false end -- the ordinary unknown-side hold handles this
+    local mode = self.vehicle.ad.modes[AutoDrive.MODE_UNLOAD]
+    if side ~= 0 and side ~= pipeSide then self:rememberWrongSide() end
+    local wrong = mode.odWrongSide
+    if not self.rememberedWrong or wrong == nil or wrong.combine ~= c then return false end
+    if side == pipeSide and c.getDischargeState ~= nil
+        and c:getDischargeState() == Dischargeable.DISCHARGE_STATE_OBJECT then
+        self:forgetWrongSide()
+        return false
+    end
+    if wrong.aligned then return false end
+    local function report(state)
+        if self.wrongRecoveryState == state then return end
+        self.wrongRecoveryState = state
+        local sm = self.vehicle.ad.stateModule
+        local name = sm ~= nil and sm.getName ~= nil and sm:getName() or ADDiag.name(self.vehicle)
+        Logging.info("[AD] %s #%s wrong-side recovery: %s, truck %d, pipe %d, local x %.1f z %.1f",
+            tostring(name), tostring(self.vehicle.id), state, side, pipeSide, tx, tz)
+    end
+    local laneX = pipeSide * self:getKeepOutLane(pipeSide)
+    if side == pipeSide and math.abs(tx - laneX) <= FollowCombineTask.LANE_TOLERANCE
+        and self:isParallel(FollowCombineTask.PARALLEL_ANGLE) then
+        wrong.aligned = true
+        report("aligned")
+        return false
+    end
+    local sdm = self.vehicle.ad.specialDrivingModule
+    local function hold(state)
+        report(state)
+        if ADUnloaderClear.clearApproach(self, dt, false) then return true end
+        sdm:stopVehicle()
+        sdm:update(dt)
+        return true
+    end
+    if mode.pipeLaneBlocked then return hold("pipe lane blocked") end
+    local _, halfL = AutoDrive.getHarvesterHalfSize(c)
+    local frontZ = self:getCabSpanZ()
+    local boundary = -halfL - FollowCombineTask.WRONG_SIDE_LANE_BEHIND
+    local combineSpeed = (c.lastSpeedReal or 0) * 3600
+    if frontZ > boundary then
+        if combineSpeed > 0.5 then return hold("waiting for tail clearance") end
+        report("routing behind")
+        if ADUnloaderClear.clearApproach(self, dt, false) then return true end
+        if tz > -halfL then
+            ADUnloaderClear.goRoundHarvester(mode, c, side ~= 0 and side or wrong.side)
+        else
+            ADUnloaderClear.goAround(mode, c)
+        end
+        return true
+    end
+    if self:cabHeadsIntoHarvester() then return hold("nose toward harvester") end
+    report("crossing behind")
+    -- Include the cab's forward projection so the target cannot pull its nose inside the clearance.
+    local steerZ = math.min(tz + FollowCombineTask.LOOK_AHEAD, boundary - math.max(0, frontZ - tz))
+    local x, y, z = AutoDrive.localToWorld(c, laneX, 0, steerZ, c.ad.ADRootNode)
+    local point = {x = x, y = y, z = z}
+    local speed = math.max(combineSpeed, FollowCombineTask.LANE_CROSS_MIN)
+    -- PIPE-056: speed is forward along the cab; steering follows the crossing lane. Using the
+    -- crossing point for both makes the under-pipe catch-up math brake to zero when it lies behind
+    -- an angled cab. Keep chaseCatchUp enabled for the trailer steering/jackknife protections.
+    local fx, fy, fz = AutoDrive.localToWorld(self.vehicle, 0, 0, 25)
+    sdm:driveToPoint(dt, {x = fx, y = fy, z = fz}, speed, false, 1, speed, true, point)
+    return true
+end
+
 function FollowCombineTask:updatePipeLock(dt)
     if self.state ~= FollowCombineTask.STATE_CHASING then
         self.state = FollowCombineTask.STATE_CHASING
@@ -1183,6 +1262,7 @@ function FollowCombineTask:updatePipeLock(dt)
         sdm:update(dt)
         return
     end
+    if self:updateWrongSideRecovery(dt) then return end -- od.103: before pipe waits, rear holds and far chase
     -- od.87 / od.91: close to a bunker harvester whose pipe is still swinging out: wait beside the joint until
     -- it is fully out, then the chase point moves to the tip (CombineUnloaderMode:getPipeChasePosition)
     -- od.92: only at a standing harvester, at most PIPE_WAIT_MAX, and no move aside from here (shouldWaitForPipe)

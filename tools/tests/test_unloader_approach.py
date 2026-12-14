@@ -398,7 +398,7 @@ check("beside the harvester on the side without the pipe: that side, wrong, reme
     assert(lr==AutoDrive.CHASEPOS_RIGHT and not V.mode:isUnloaderOnCorrectSide(1), 'PIPE-040 beside: that side')
     F=setmetatable({vehicle=V,combine=C},{__index=FollowCombineTask})
     F:rememberWrongSide()
-    assert(V.mode.odWrongSide~=nil and V.mode.odWrongSide.side==-1, 'PIPE-040 / PIPE-032 the wrong side is remembered')
+    assert(V.mode.odWrongSide~=nil and V.mode.odWrongSide.side==-1, 'PIPE-040 / PIPE-053 the wrong side is remembered')
 """)
 lua.execute("""
 function chaseSetup(C,V)
@@ -501,12 +501,12 @@ check("pipe-node harvester: on the tip within 10 m, stays on it up to 15 m, then
 """)
 
 # ---------------------------------------------------------------------------------------------------------------
-# PIPE-052: too close behind the tail to cross with the wrong side remembered
+# PIPE-054: too close behind the tail to cross with the wrong side remembered
 # ---------------------------------------------------------------------------------------------------------------
 lua.execute("""
 function crossTask(standing)
     C=combine{tipX=8,tipZ=1,standing=standing,out='out'}; ADHarvestManager.harvesters={C}
-    V=rig('truck','semi',C,-3,-14); V.mode.combine=C
+    V=rig('truck','semi',C,-3,-23.3); V.mode.combine=C -- cab is actually 14 m behind
     local F=setmetatable({vehicle=V,combine=C,chaseSide=1,chasePos=at(C,8,1),state=FollowCombineTask.STATE_CHASING,
         stuckTimer=AutoDriveTON:new(),angleWrongTimer=AutoDriveTON:new(),activeUnloading=true,rememberedWrong=true,
         combineFillPercent=0},{__index=FollowCombineTask})
@@ -526,7 +526,7 @@ check("wrong side remembered, close behind a moving harvester: stops and lets it
     F=crossTask(false); V.stops=0
     F:updatePipeLock(16)
     ADUnloaderClear.goAround=REAL_AROUND
-    assert(AROUND==0 and V.stops==1, 'PIPE-052 a moving harvester: stop, no drive round, around '..AROUND)
+    assert(AROUND==0 and V.stops==1, 'PIPE-054 a moving harvester: stop, no drive round, around '..AROUND)
 """)
 check("wrong side remembered, the stop for a moving harvester in its front strip: moves aside", """
     F=crossTask(false); V.stops=0
@@ -534,13 +534,127 @@ check("wrong side remembered, the stop for a moving harvester in its front strip
     F:updatePipeLock(16)
     ADUnloaderClear.goAround=REAL_AROUND
     assert(AROUND==0 and V.mode.state==CombineUnloaderMode.STATE_MOVE_CLEAR,
-        'PIPE-052 / PIPE-032 the stop in the front strip moves aside, state '..tostring(V.mode.state))
+        'PIPE-054 / PIPE-053 the stop in the front strip moves aside, state '..tostring(V.mode.state))
 """)
 check("wrong side remembered, close behind a standing harvester: drives round behind it", """
     F=crossTask(true); V.stops=0
     F:updatePipeLock(16)
     ADUnloaderClear.goAround=REAL_AROUND
-    assert(AROUND==1, 'PIPE-052 a standing harvester: round behind it')
+    assert(AROUND==1, 'PIPE-054 a standing harvester: round behind it')
+""")
+
+
+# PIPE-053 / PIPE-054 / PIPE-055 / HARV-033: the real rear selector must not bypass recovery.
+lua.execute("""
+function recoveryFixture(standing, side, x, z, heading)
+    C=combine{tipX=side*8,foldX=side*1.33,joint=side*1.33,standing=standing,out='folded',header=4}
+    C.h=heading or 0; setPipe(C,'folded'); C.spec_pipe.nodes[1].node=at(C,side*1.33,2)
+    ADHarvestManager.harvesters={C}
+    V=rig('recovery truck','semi',C,x,z-9.3); V.mode.combine=C
+    chaseSetup(C,V)
+    BLOCKED=false
+    AutoDrive.getCombineSensors=function()
+        local free={setSwathDetection=function() end,pollInfo=function() return false end}
+        local blocked={setSwathDetection=function() end,pollInfo=function() return BLOCKED end}
+        local sensors=setmetatable({},{__index=function() return free end})
+        sensors[side==1 and 'leftSensor' or 'rightSensor']=blocked
+        return sensors
+    end
+    C.getDischargeState=function() return Dischargeable.DISCHARGE_STATE_OFF end
+    V.ad.specialDrivingModule.driveToPoint=function(_,dt,target,speed,_,_,limit,_,steer)
+        V.command={target=target,steer=steer,speed=speed,limit=limit}
+    end
+    F=setmetatable({vehicle=V,combine=C,state=FollowCombineTask.STATE_CHASING,
+        stuckTimer=AutoDriveTON:new(),angleWrongTimer=AutoDriveTON:new(),combineFillPercent=50},
+        {__index=FollowCombineTask})
+    F.chasePos,F.chaseSide=V.mode:getPipeChasePosition()
+    F.updatePipeRun=function() error('PIPE-053 recovery was bypassed by ordinary pipe chase') end
+    return F
+end
+""")
+for side in (1, -1):
+    for heading in (0, 0.7, 3.141592653589793):
+        check(f"wrong-side rear fallback crosses behind on pipe side {side}, heading {heading}", f"""
+            recoveryFixture(false,{side},{-side*6},-46.2,{heading})
+            assert(F.chaseSide==AutoDrive.CHASEPOS_REAR, 'fixture must exercise the real rear fallback')
+            F:updatePipeLock(16)
+            assert(F.rememberedWrong and V.mode.odWrongSide.side=={-side}, 'PIPE-053 remember in this chase')
+            assert(V.command and V.command.steer, 'PIPE-053 rear fallback must issue crossover guidance')
+            local x,_,z=worldToLocal(C,V.command.steer.x,0,V.command.steer.z)
+            assert(x*{side}>C.size.width/2 and z<=-C.size.length/2-12,
+                'PIPE-054 cross to pipe lane behind the clearance')
+            assert(V.command.limit<=6 and V.command.speed>0, 'PIPE-054 bounded crossover speed')
+            local n=#LOG; F:updatePipeLock(16)
+            assert(#LOG==n, 'PIPE-055 unchanged recovery does not spam the log')
+        """)
+check("a stationary harvester and folded pipe do not block a clear rear crossover", """
+    recoveryFixture(true,1,-6,-46.2)
+    F:updatePipeLock(16)
+    assert(V.command and V.command.limit==4 and V.command.speed>0, 'PIPE-053 / HARV-033 stationary crossover')
+""")
+check("crossing the center is not enough; rear-follow and task replacement retain recovery", """
+    recoveryFixture(false,1,-6,-46.2); F:updatePipeLock(16)
+    for _,u in ipairs(V.units) do u.x=u.x+6.2 end
+    F.chasePos,F.chaseSide=V.mode:getPipeChasePosition()
+    assert(F:updateWrongSideRecovery(16), 'PIPE-054 centered is still crossing')
+    local setCover=AutoDrive.setTrailerCoverOpen; AutoDrive.setTrailerCoverOpen=function() end
+    local G=setmetatable({vehicle=V,combine=C},{__index=FollowCombineTask}); G:setUp()
+    AutoDrive.setTrailerCoverOpen=setCover
+    assert(G.rememberedWrong and G:updateWrongSideRecovery(16), 'PIPE-053 new task keeps recovery')
+    local lane=G:getKeepOutLane(1)
+    V.x=lane; V.h=C.h+math.rad(50)
+    assert(G:updateWrongSideRecovery(16), 'PIPE-054 in lane but angled is still recovery')
+    V.h=C.h
+    assert(not G:updateWrongSideRecovery(16), 'PIPE-054 in lane and parallel completes crossover')
+    assert(V.mode.odWrongSide~=nil, 'PIPE-053 alignment alone does not forget the failure')
+    V.x=-6
+    assert(G:updateWrongSideRecovery(16), 'PIPE-054 another wrong-side detection reopens recovery')
+    G:forgetWrongSide()
+    assert(V.mode.odWrongSide==nil and not G.rememberedWrong, 'PIPE-053 unloading clears the memory')
+""")
+check("blocked pipe lane holds recovery rather than approaching on the other side", """
+    recoveryFixture(false,1,-6,-46.2); BLOCKED=true
+    F.chasePos,F.chaseSide=V.mode:getPipeChasePosition()
+    F:updatePipeLock(16)
+    assert(V.stops>0 and V.command==nil, 'PIPE-054 do not cross into a blocked lane')
+    BLOCKED=false; F.chasePos,F.chaseSide=V.mode:getPipeChasePosition(); F:updatePipeLock(16)
+    assert(V.command~=nil, 'PIPE-054 resume recovery when the lane clears')
+""")
+check("rear fallback too close to moving tail holds; clear distance resumes crossover", """
+    recoveryFixture(false,1,-6,-14)
+    F:updatePipeLock(16)
+    assert(V.stops>0 and V.command==nil, 'PIPE-054 hold before crossing too close')
+    back(V,C,30); F:updatePipeLock(16)
+    assert(V.command~=nil, 'PIPE-054 cross once tail clearance opens')
+""")
+check("far chase cannot bypass wrong-side recovery", """
+    recoveryFixture(false,1,-10,-100)
+    F:updatePipeLock(16)
+    assert(V.command and V.command.steer and V.command.limit<=6, 'PIPE-053 far chase is still recovery')
+""")
+check("centered, correct-side and forage trucks do not start bunker recovery", """
+    recoveryFixture(false,1,0,-46.2)
+    assert(not F:updateWrongSideRecovery(16) and V.mode.odWrongSide==nil, 'PIPE-053 centered does not start recovery')
+    V.x=8
+    assert(not F:updateWrongSideRecovery(16), 'PIPE-053 already on pipe side')
+    V.x=-6; C.ad.isChopper=true
+    assert(not F:updateWrongSideRecovery(16), 'PIPE-053 no bunker recovery for choppers')
+""")
+
+check("the logged narrow-Tiger position starts recovery immediately", """
+    recoveryFixture(false,1,-1.6,-46.2); C.size.width=3.15
+    F.chasePos,F.chaseSide=V.mode:getPipeChasePosition()
+    assert(F.chaseSide==AutoDrive.CHASEPOS_REAR, 'PIPE-053 logged rear fallback')
+    F:updatePipeLock(16)
+    assert(V.command and V.mode.odWrongSide.side==-1, 'PIPE-053 immediate recovery at x=-1.6')
+""")
+check("ordinary chasing without Active unloading also honors recovery", """
+    recoveryFixture(false,1,-6,-46.2); F.activeUnloading=false
+    local updated=false
+    F.updateStates=function() updated=true end
+    F.updateEndOfRowWait=function() return false end
+    F:update(16)
+    assert(updated and V.command and F.rememberedWrong, 'PIPE-053 non-active chase recovery')
 """)
 
 print()

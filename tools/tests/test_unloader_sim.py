@@ -163,7 +163,34 @@ function setupWorld(sc)
       return lr, AutoDrive.CHASEPOS_REAR
     end,
   }
-  mode.combine = comb
+  mode.combine = comb; mode.vehicle = truck
+  if sc.rearFallback then
+    -- Exercise the real selector's side -> rear -> side transitions, rather than a fixed pipe target.
+    setmetatable(mode, {__index = CombineUnloaderMode})
+    mode.getPipeChasePosition = CombineUnloaderMode.getPipeChasePosition
+    mode.isUnloaderOnCorrectSide = CombineUnloaderMode.isUnloaderOnCorrectSide
+    mode.getSideChaseOffsetX = function() return sideOffset end
+    mode.getSideChaseOffsetZ = function() return sc.chaseZ or 4 end
+    mode.getRearChaseOffsetZ = function() return -45 end
+    mode.getPipeSlopeCorrection = function() return 0 end
+    mode.getAngleToChasePos = function() return 0 end
+    local sensor = {pollInfo = function() return false end, setSwathDetection = function() end}
+    setmetatable(comb.ad.sensors, {__index = function() return sensor end})
+    AutoDrive.getCombineSensors = function(c) return c.ad.sensors end
+    AutoDrive.getNextFreeDischargeableUnit = function(v) return {}, v.trailer.components[1].node end
+    AutoDrive.isPipeFullyOut = function() return false end
+    AutoDrive.isPipeOut = function() return false end
+    AutoDrive.getPipeJoint = function() return nil end
+    AutoDrive.createWayPointRelativeToVehicle = function(c, x, z)
+      local wx, wy, wz = AutoDrive.localToWorld(c, x, 0, z, c.ad.ADRootNode)
+      return {x = wx, y = wy, z = wz}
+    end
+    comb.getDischargeState = function()
+      local x, z = toLocal(comb, truck.x, truck.z)
+      return math.abs(x - side * sideOffset) < 2 and math.abs(z - (sc.chaseZ or 4)) < 2
+        and Dischargeable.DISCHARGE_STATE_OBJECT or Dischargeable.DISCHARGE_STATE_OFF
+    end
+  end
   truck.ad.modes = {[1] = mode}
   truck.ad.stateModule = {getFieldSpeedLimit = function() return sc.fieldLimit or 40 end, getMode = function() return 1 end}
   truck.ad.trailerModule = {canBeHandledInReverse = function() return false end, handleTrailerReversing = function() end}
@@ -254,6 +281,13 @@ end
 function runScenario(sc)
   LOG = {}; W = {}; W.finished = false
   setupWorld(sc)
+  -- This bicycle simulation has no field pathfinder. Record a real goAround/goRoundHarvester
+  -- handoff instead of pretending to simulate that route (task routing is covered separately).
+  ADUnloaderClear.start = function(mode, x, z, dx, dz)
+    W.routed = {x = x, z = z, dx = dx, dz = dz}
+    mode.activeTask = {}; W.finished = true
+    mode.vehicle.ad.specialDrivingModule:stopVehicle()
+  end
   local task = FollowCombineTask:new(W.truck, W.comb)
   task:setUp()
   local dt = 50
@@ -282,6 +316,7 @@ function runScenario(sc)
     if tms % 1000 == 0 then table.insert(r.track, string.format("%5.1fs x=%6.1f z=%6.1f gap=%5.2f %s", tms / 1000, tx, tz, g, W.cmd.kind)) end
   end
   r.finished = W.finished
+  r.routed = W.routed
   return r
 end
 """
@@ -291,6 +326,7 @@ def build():
     lua = L.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(HARNESS)
     for p in (("scripts", "Utils", "AutoDriveTON.lua"), ("scripts", "Tasks", "CatchCombinePipeTask.lua"),
+              ("scripts", "Modes", "CombineUnloaderMode.lua"),
               ("scripts", "Tasks", "FollowCombineTask.lua"), ("scripts", "Modules", "SpecialDrivingModule.lua"),
               ("scripts", "Manager", "UnloaderClear.lua")):
         lua.execute(read(*p))
@@ -389,15 +425,26 @@ check("8 never touches", r.minGap > 0, res(r))
 # 13. the photo: STANDING harvester ("needs to be unloaded"), truck comes up from behind at an angle on the pipe side
 for sx, sz, sh in ((3, -25, 20), (0, -22, 0), (10, -20, -25), (-4, -25, 30)):
     r = run(scenario(startX=sx, startZ=sz, startH=sh, startSpeed=10, speed=0, duration=40000)); show(r)
-    # PIPE-030 a standing harvester from several angles: never touches, ends at the pipe
+    # PIPE-030 / PIPE-054: close wrong-side arrivals may need the real field planner to get clearance.
     check("13 standing, from (%g, %g) at %g deg: never touches" % (sx, sz, sh), r.minGap >= 0.5, res(r))
-    check("13 ... ends at the pipe (the 3 m at-the-pipe rule)", r.lastPipe < 3, res(r))
+    if sx < 0:
+        check("13 ... hands the close wrong-side recovery to the field planner", r.routed is not None, res(r))
+    else:
+        check("13 ... ends at the pipe (the 3 m at-the-pipe rule)", r.lastPipe < 3, res(r))
 
 # 9. pipe on the RIGHT side (mirror of 2)
 r = run(scenario(pipeSide=-1, startX=7.8, startZ=-30)); show(r)
 # PIPE-030 pipe on the right: under the pipe on the right
 check("9 pipe on the right, starts behind-left: ends under the pipe on the right", r.lastPipe < 2 and r.sideAtEnd < 0, res(r))
 check("9 never touches", r.minGap >= 0.5, res(r))
+
+# PIPE-053 / PIPE-054: real rear fallback must cross once and then reach the pipe.
+for side in (1, -1):
+    r = run(scenario(pipeSide=side, startX=-side*7.8, startZ=-46.2, speed=6,
+                     rearFallback=True, duration=120000)); show(r)
+    check("rear fallback side %d: crosses and reaches pipe" % side,
+          r.lastPipe < 2 and r.sideAtEnd*side > 0 and r.routed is None, res(r))
+    check("rear fallback side %d: no contact or reversing" % side, r.minGap >= 0.5 and r.rev == 0, res(r))
 
 # 10. long straight chase at 12 km/h with a slow lane change: stays under the pipe, never touches
 r = run(scenario(startX=7.8, startZ=4, startSpeed=12, speed=12, rate=lambda t: 3 if 20000 < t < 24000 else (-3 if 24000 < t < 28000 else 0),
@@ -459,7 +506,7 @@ print("     sweep: %d runs" % sweep["runs"])
 for k in ("contact", "revFront", "lost"):
     for line in sweep[k]:
         print("       %s: %s" % (k, line))
-# PIPE-030 PIPE-031 the sweep: no contact, never into the front, back under the pipe
+# PIPE-030 PIPE-031 PIPE-056 the sweep: no contact, never into the front, back under the pipe
 check("14 sweep: no contact in any run", not sweep["contact"], "%d of %d" % (len(sweep["contact"]), sweep["runs"]))
 check("14 sweep: never reverses into the front", not sweep["revFront"], "%d" % len(sweep["revFront"]))
 check("14 sweep: back under the pipe 90 s after every turn", not sweep["lost"], "%d" % len(sweep["lost"]))
